@@ -8,7 +8,7 @@ const sq = (c) => `<span class="sq" style="background:${C[c][1]};color:#fff">${s
 
 const BLUE = '#0066D6', fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
 let db = null, all = [], info = {};
-const S = { scr: 'home', back: [], at: '', cus: null, sel: -1, tab: 'all', q: '', cat: '', file: null, pass: '', show: false, busy: '', lim: 300, hl: 80, cal: false, day: '', st: null, up: null, upMsg: '', skip: new Set(), pick: '' };
+const S = { scr: 'home', back: [], at: '', cus: null, sel: -1, tab: 'all', q: '', cat: '', file: null, pass: '', show: false, busy: '', lim: 300, hl: 80, cal: false, big: [], bigKey: '', nt: 'all', day: '', st: null, up: null, upMsg: '', skip: new Set(), pick: '' };
 let sheet = null;
 
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
@@ -47,18 +47,32 @@ function goBack() {
   const b = S.back.pop(); S.scr = b; if (b !== 'file') S.st = null; render(); $('view').scrollTop = 0; return true;
 }
 
+/* Ghi chú gõ trong danh sách được lưu ngay, gộp lại mỗi 0,4 giây */
+function flush() { clearTimeout(flush.t); if (!flush.on || !db) return; flush.on = false; save(); }
+function typeNote(id, v) { const n = v.replace(/\s+/g, ' ').trim(); if (n) db.notes[id] = n; else delete db.notes[id]; flush.on = true; clearTimeout(flush.t); flush.t = setTimeout(flush, 400); }
+const bigLeft = () => S.big.filter((id) => !db.notes[id]).length;
+const bigHead = () => { const n = bigLeft(); return n ? 'Còn ' + n + ' khoản chưa ghi chú' : 'Đã ghi chú hết'; };
 const V = {
+  notes() {
+    const g = rng(), key = g.from + g.to + S.nt;
+    /* giữ nguyên danh sách khi đang gõ, để dòng vừa ghi không biến mất dưới tay */
+    if (S.bigKey !== key) { S.bigKey = key; S.big = unnoted(all, g).filter((t) => S.nt === 'all' || (S.nt === 'in' ? t.i : t.o)).map((t) => t.id); }
+    const by = new Map(all.map((t) => [t.id, t])), L = S.big.map((id) => by.get(id)).filter(Boolean);
+    return `<div class="pg full"><div class="top"><button class="ic" data-a="back" aria-label="Quay lại">${svg('M15 5l-7 7 7 7', 22, 2.4)}</button>${unitPill()}</div><div><h1>Chưa ghi chú</h1><p class="mute s15" style="padding:2px 4px 0">Các khoản trên ${fmt(BIG)} ₫. Gõ xong là tự lưu.</p></div>${ranger()}
+<div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[['all', 'Tất cả'], ['out', 'Tiền ra'], ['in', 'Tiền vào']].map(([k, n]) => `<button class="${S.nt === k ? 'on' : ''}" aria-pressed="${S.nt === k}" data-a="ntab" data-v="${k}">${n}</button>`).join('')}</div>
+${L.length ? `<div id="bigHead" class="b s15" role="status" style="padding:0 6px">${bigHead()}</div>${L.slice(0, 200).map((t) => `<div class="card bn${t.note ? ' ok' : ''}"><button data-a="tx" data-v="${esc(t.id)}" style="width:100%;display:flex;align-items:center;gap:12px"><span class="sq" style="width:40px;height:40px;border-radius:20px;background:${C[t.c][1]};color:#fff">${svg(C[t.c][2])}</span><span style="flex:1;min-width:0"><span class="cut b" style="font-size:16px">${esc(title(t))}</span><span class="cut mute s14">${dm(t.d)}, ${C[t.c][0]}</span></span><span class="b num" style="font-size:16px;color:${t.i ? BLUE : RED}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button><label class="box"><input data-note="${esc(t.id)}" maxlength="200" autocomplete="off" enterkeyhint="next" aria-label="Ghi chú cho ${esc(title(t))}" placeholder="Ghi chú khoản này" value="${esc(t.note)}"><span class="ck">${svg('M5 12l5 5 9-10', 16, 3)}</span></label></div>`).join('')}${L.length > 200 ? '<p class="mute s14" style="padding:0 6px">Đang hiện 200 khoản mới nhất. Chọn khoảng ngắn hơn để xem các khoản cũ.</p>' : ''}` : '<p class="mute s15" style="text-align:center;padding:36px 20px">Khoảng này không còn khoản nào trên 500.000 ₫ thiếu ghi chú.</p>'}</div>`;
+  },
   err: () => `<div class="pg full"><div class="sp"></div><h1>Không mở được dữ liệu</h1><p class="mute s15" style="padding:0 4px">Dữ liệu trên máy không giải mã được. Bạn có thể khôi phục từ file sao lưu, hoặc xóa đi và nhập lại sao kê.</p><button class="btn" data-a="restore">Khôi phục từ file sao lưu</button><button class="btn bad" data-a="wipeAsk">Xóa và bắt đầu lại</button><div class="sp"></div></div>`,
   lock: () => `<div class="pg full" style="text-align:center"><div class="sp"></div><h1>Money đang khóa</h1><div class="sp"></div><button class="btn" data-a="unlock">Mở khóa</button></div>`,
   home() {
     if (!db.txns.length) return `<div class="pg"><h1>Tổng quan</h1><div class="card" style="padding:26px 20px;display:flex;flex-direction:column;gap:12px"><h2 style="padding:0">Chưa có sao kê nào</h2><p class="mute s15">Tải sao kê dạng Excel từ app ngân hàng, rồi chọn file ZIP hoặc XLSX ở đây.</p><button class="btn" data-a="go" data-v="file">Nhập sao kê</button><button class="link" data-a="restore">Khôi phục từ file sao lưu</button></div></div>`;
-    const u = unit(), g = rng(), s = summary(all, g), q = queue(all).length, days = Math.round((at(g.to) - at(g.from)) / 864e5) + 1, can = days > 1 && days <= 31, cal = S.cal && can;
+    const u = unit(), g = rng(), s = summary(all, g), q = queue(all).length, days = Math.round((at(g.to) - at(g.from)) / 864e5) + 1, can = days > 1 && days <= 31, big = unnoted(all, g).length, cal = S.cal && can;
     const tx = S.day && cal ? s.tx.filter((t) => t.d === S.day) : s.tx, net = s.in - s.out;
     return `<div class="pg"><div class="top">${unitPill()}<button class="ic" data-a="find" aria-label="Tìm giao dịch">${svg('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', 21, 2.2)}</button></div>
 <div style="text-align:center"><div class="mute s15">Số dư</div><div class="num" style="font-size:25px;line-height:32px;font-weight:700">${fmtS(s.bal)} ₫</div></div>${ranger()}
 <div class="card" style="padding:0"><div style="padding:16px 18px 13px"><div class="kv"><span class="mute">Tiền vào</span><span class="num">${s.in ? '+' : ''}${fmt(s.in)} ₫</span></div><div class="kv"><span class="mute">Tiền ra</span><span class="num">${s.out ? '−' : ''}${fmt(s.out)} ₫</span></div><div class="kv s14"><span class="mute">Trong đó chi tiêu</span><span class="num mute">${fmt(s.spend)} ₫</span></div><div class="kv" style="justify-content:flex-end"><span class="num b" style="border-top:1px solid #C9C9CF;padding:7px 0 0 48px">${net < 0 ? '−' : net ? '+' : ''}${fmt(net)} ₫</span></div></div>
 <div class="acts"><button data-a="go" data-v="report">${svg('M4 20v-7h4v7zM10 20V9h4v11zM16 20V4h4v16z', 20, 1.8)}Xem báo cáo</button>${can ? `<button data-a="cal" aria-expanded="${cal}">${svg('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', 20, 1.8)}${cal ? 'Ẩn lịch' : 'Hiện lịch'}${svg(cal ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 15, 2.4)}</button>` : ''}</div>${cal ? calendar(g, s) : ''}</div>
-${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="classify"><span>${q} người nhận cần phân loại</span>${CHEV}</button>` : ''}${book(tx)}</div>`;
+${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="classify"><span>${q} người nhận cần phân loại</span>${CHEV}</button>` : ''}${big ? `<button class="card b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="openNotes"><span>${big} khoản trên ${fmt(BIG)} ₫ chưa ghi chú</span>${CHEV}</button>` : ''}${book(tx)}</div>`;
   },
   report() {
     const u = unit(), g = rng(), s = summary(all, g, buckets(u, g)), B = s.bars, mx = Math.max(1, ...B.map((d) => d.n)), sel = B[S.sel];
@@ -176,6 +190,7 @@ function txList() {
 }
 
 function render() {
+  flush();
   const v = $('view'), y = v.scrollTop;
   v.innerHTML = V[S.scr](); v.scrollTop = y;
   v.querySelectorAll('.strip .on').forEach((on) => { on.parentNode.scrollLeft = on.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2; });
@@ -270,6 +285,7 @@ const A = {
   },
   step: (v) => { const g = rng(); S.at = +v < 0 ? plus(g.from, -1) : plus(g.to, 1); S.sel = -1; S.day = ''; S.lim = 300; S.hl = 80; render(); },
   moreTx: () => { S.lim += 300; render(); },
+  openNotes: () => { S.bigKey = ''; S.nt = 'all'; go('notes'); }, ntab: (v) => { S.nt = v; render(); },
   find: () => { S.cat = ''; S.tab = 'all'; go('tx'); $('q').focus(); },
   openCats: () => go('cats'), newCat: newCatSheet, cset: (v) => sheet.set(v), dups: dupSheet, dtick: (v) => sheet.tick(+v),
   tick: (c) => { if (db.cats.includes(c)) db.cats = db.cats.filter((x) => x !== c); else db.cats.push(c); if (S.pick === c) S.pick = ''; save(); render(); },
@@ -302,11 +318,17 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   const x = e.target;
   if (x.id === 'q') { S.q = x.value; $('txs').innerHTML = txList(); }
+  else if (x.dataset.note) { typeNote(x.dataset.note, x.value); x.closest('.bn').classList.toggle('ok', !!x.value.trim()); $('bigHead').textContent = bigHead(); }
   else if (x.id === 'note') sheet.note = x.value;
   else if (x.id === 'pass') S.pass = x.value;
   else if (x.id === 'lim') { const n = x.value.replace(/\D/g, '').slice(0, 12); x.value = n ? fmt(Number(n)) : ''; }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.target.blur(); if (e.target.id === 'pass') A.read(); else if (sheet && sheet.ok) sheet.ok(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+  if (e.target.dataset.note) { const L = [...document.querySelectorAll('[data-note]')], n = L.slice(L.indexOf(e.target) + 1).find((x) => !x.value.trim()); e.preventDefault(); if (n) n.focus(); else e.target.blur(); return; }
+  e.target.blur(); if (e.target.id === 'pass') A.read(); else if (sheet && sheet.ok) sheet.ok(); } });
+
+/* Bàn phím bật lên có thể che ô đang gõ */
+document.addEventListener('focusin', (e) => { if (e.target.dataset.note) setTimeout(() => e.target.scrollIntoView({ block: 'center' }), 260); });
 
 /* ---- Hệ thống gọi ngược lại ---- */
 const E = {

@@ -80,6 +80,11 @@ input{border:0;background:none;min-width:0;width:100%;-webkit-user-select:text;u
 .nt{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:14px;line-height:19px;color:var(--ink)}
 .nt svg{flex:none;color:var(--acc)}
 .nt .cut{min-width:0}
+.bn{padding:13px 14px;display:flex;flex-direction:column;gap:11px}
+.bn .box{display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;border-radius:14px}
+.bn input{height:46px;font-size:16px}
+.bn .ck{display:none;width:22px;height:22px;background:var(--acc);border-color:var(--acc);color:#fff}
+.bn.ok .ck{display:grid}
 .dhead{display:flex;align-items:center;gap:14px;min-height:58px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .dhead .g{flex:1}
 .dn{width:50px;font-size:37px;line-height:44px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}

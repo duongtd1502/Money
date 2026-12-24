@@ -252,6 +252,9 @@ function summary(all, r, bars) {
   for (const b of bars || []) b.n = all.reduce((a, t) => t.spend && t.d >= b.from && t.d <= b.to ? a + t.o : a, 0);
   return { tx, bars, cat, spend, earn, open: open || 0, out, in: inn, bal };
 }
+/* Các khoản lớn chưa có ghi chú, mới nhất trước */
+const BIG = 500000;
+function unnoted(all, r) { return all.filter((t) => t.o + t.i > BIG && !t.note && t.d >= r.from && t.d <= r.to).reverse(); }
 /* Những người nhận chưa rõ mục, khoản lớn trước */
 function queue(all) {
   const g = {};
@@ -276,4 +279,4 @@ function title(t) {
   if (t.c === 'luong' && !t.p) return 'Lương';
   return nice(t.who || t.m);
 }
-if (typeof module !== 'undefined') module.exports = { C, I, LIB, ICONS, IN, UNITS, useCats, outCats, findDups, dropTxns, range, buckets, tabs, slices, migrate, same, norm, fmt, empty, tag, merge, setRule, periods, periodOf, periodEnd, summary, queue, nice, title, txId, who, auto };
+if (typeof module !== 'undefined') module.exports = { C, I, LIB, ICONS, IN, UNITS, useCats, outCats, findDups, dropTxns, range, buckets, tabs, unnoted, BIG, slices, migrate, same, norm, fmt, empty, tag, merge, setRule, periods, periodOf, periodEnd, summary, queue, nice, title, txId, who, auto };

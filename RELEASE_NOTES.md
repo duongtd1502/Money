@@ -1,2 +1,1 @@
-- Ghi chú cho từng giao dịch: bấm vào giao dịch, gõ vào ô Thêm ghi chú rồi Lưu.
-- Tìm kiếm được theo ghi chú, và có cột Ghi chú khi xuất Excel.
+- Màn Chưa ghi chú: liệt kê các khoản trên 500.000 ₫ chưa có ghi chú, gõ ghi chú ngay trong danh sách.

@@ -56,6 +56,7 @@ K.dropTxns(dd, [4, 1]);
 A.strictEqual(K.tag(dd)[0].note, 'ăn sáng');
 A.strictEqual(K.tag(dd)[1].note, '');
 A.strictEqual(K.findDups(dd).filter((x) => x.sure).length, 0);
+{ const w = Object.assign(K.empty(), { txns: [mk('A', 1), mk('B', 2), mk('C', 3), mk('D', 4)] }); w.txns.forEach((x, i) => { x.o = [500000, 500001, 9e5, 7e5][i]; }); w.notes[K.txId(w.txns[2])] = 'x'; A.deepStrictEqual(K.unnoted(K.tag(w), K.range('month', '2026-03-01', w)).map((x) => x.r), ['D', 'B']); }
 // Mục tự tạo và mục chọn thêm
 const u = Object.assign(K.empty(), { txns: st.txns, cats: ['cafe', 'u1', 'zzz'], mine: [{ id: 'u1', n: '<b>Cá cảnh"', co: 'red', ic: 'x' }, { id: '__proto__', n: 'x' }] });
 K.useCats(u);
