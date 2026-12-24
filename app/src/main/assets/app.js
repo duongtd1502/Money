@@ -71,8 +71,8 @@ ${L.length ? `<div id="bigHead" class="b s15" role="status" style="padding:0 6px
     return `<div class="pg"><div class="top">${unitPill()}<button class="ic" data-a="find" aria-label="Tìm giao dịch">${svg('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', 21, 2.2)}</button></div>
 <div style="text-align:center"><div class="mute s15">Số dư</div><div class="num" style="font-size:25px;line-height:32px;font-weight:700">${fmtS(s.bal)} ₫</div></div>${ranger()}
 <div class="card" style="padding:0"><div style="padding:16px 18px 13px"><div class="kv"><span class="mute">Tiền vào</span><span class="num">${s.in ? '+' : ''}${fmt(s.in)} ₫</span></div><div class="kv"><span class="mute">Tiền ra</span><span class="num">${s.out ? '−' : ''}${fmt(s.out)} ₫</span></div><div class="kv s14"><span class="mute">Trong đó chi tiêu</span><span class="num mute">${fmt(s.spend)} ₫</span></div><div class="kv" style="justify-content:flex-end"><span class="num b" style="border-top:1px solid #C9C9CF;padding:7px 0 0 48px">${net < 0 ? '−' : net ? '+' : ''}${fmt(net)} ₫</span></div></div>
-<div class="acts"><button data-a="go" data-v="report">${svg('M4 20v-7h4v7zM10 20V9h4v11zM16 20V4h4v16z', 20, 1.8)}Xem báo cáo</button>${can ? `<button data-a="cal" aria-expanded="${cal}">${svg('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', 20, 1.8)}${cal ? 'Ẩn lịch' : 'Hiện lịch'}${svg(cal ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 15, 2.4)}</button>` : ''}</div>${cal ? calendar(g, s) : ''}</div>
-${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="classify"><span>${q} người nhận cần phân loại</span>${CHEV}</button>` : ''}${big ? `<button class="card b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="openNotes"><span>${big} khoản trên ${fmt(BIG)} ₫ chưa ghi chú</span>${CHEV}</button>` : ''}${book(tx)}</div>`;
+<div class="acts"><button data-a="go" data-v="report">${svg('M4 20v-7h4v7zM10 20V9h4v11zM16 20V4h4v16z', 20, 1.8)}Xem báo cáo</button>${can ? `<button data-a="cal" aria-expanded="${cal}">${svg('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', 20, 1.8)}${cal ? 'Ẩn lịch' : 'Hiện lịch'}${svg(cal ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 15, 2.4)}</button>` : ''}</div></div>
+${cal ? calendar(g, s) : ''}${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="classify"><span>${q} người nhận cần phân loại</span>${CHEV}</button>` : ''}${big ? `<button class="card b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="openNotes"><span>${big} khoản trên ${fmt(BIG)} ₫ chưa ghi chú</span>${CHEV}</button>` : ''}${book(tx)}</div>`;
   },
   report() {
     const u = unit(), g = rng(), s = summary(all, g, buckets(u, g)), B = s.bars, mx = Math.max(1, ...B.map((d) => d.n)), sel = B[S.sel];
@@ -160,13 +160,19 @@ ${db.mine.length ? `<h2>Mục của bạn</h2><div class="list">${db.mine.map((x
 };
 const grid = (ids, on, more) => `<div class="grid">${ids.map((c) => `<button class="${on === c ? 'on' : ''}" aria-pressed="${on === c}" data-a="cho" data-v="${c}">${sq(c)}${C[c][0]}</button>`).join('')}${more ? `<button data-a="go" data-v="cats"><span class="sq" style="background:var(--soft);color:var(--acc)">${svg('M12 5v14M5 12h14')}</span>Thêm mục</button>` : ''}</div>`;
 
-const RED = '#C62F2B', short = (n) => n >= 1e6 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.', ',').replace(',0', '') + 'tr' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
+const RED = '#C62F2B';
+/* Số gọn cho ô lịch: 729K, 1,67Tr, 10,7Tr, 120Tr */
+const short = (n) => { if (n < 999500) return n < 1000 ? String(n) : Math.round(n / 1000) + 'K'; const m = n / 1e6; return String(Number(m.toFixed(m < 9.995 ? 2 : m < 99.95 ? 1 : 0))).replace('.', ',') + 'Tr'; };
 /* Lịch: mỗi ô là tiền vào và tiền ra của ngày đó */
 function calendar(g, s) {
-  const D = {}; for (const t of s.tx) { const x = D[t.d] = D[t.d] || [0, 0]; x[0] += t.i; x[1] += t.o; }
-  let h = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => `<span class="mute s13" style="text-align:center">${x}</span>`).join('') + '<span></span>'.repeat((at(g.from).getDay() + 6) % 7);
-  for (let d = g.from; d <= g.to; d = plus(d, 1)) { const x = D[d]; h += `<button class="${S.day === d ? 'on' : ''}" ${x ? '' : 'disabled'} aria-pressed="${S.day === d}" data-a="calDay" data-v="${d}"><b${d === today() ? ' class="pos"' : ''}>${Number(d.slice(8))}</b><i style="color:${BLUE}">${x && x[0] ? short(x[0]) : ''}</i><i style="color:${RED}">${x && x[1] ? short(x[1]) : ''}</i></button>`; }
-  return `<div class="cal">${h}</div>`;
+  const D = {}, real = db.set.calReal, now = today();
+  for (const t of s.tx) { if (real && !t.spend && !t.earn) continue; const x = D[t.d] = D[t.d] || [0, 0]; x[0] += t.i; x[1] += t.o; }
+  const out = (d) => `<span class="out">${Number(d.slice(8))}</span>`;
+  let h = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => `<span class="wd">${x}</span>`).join('');
+  for (let d = monday(g.from); d < g.from; d = plus(d, 1)) h += out(d);
+  for (let d = g.from; d <= g.to; d = plus(d, 1)) { const x = D[d], any = s.tx.some((t) => t.d === d); h += `<button class="${S.day === d ? 'on' : ''}${d === now ? ' now-d' : ''}" ${any ? '' : 'disabled'} aria-pressed="${S.day === d}" aria-label="${dmy(d)}${x ? ': vào ' + fmt(x[0]) + ', ra ' + fmt(x[1]) : ''}" data-a="calDay" data-v="${d}"><b>${Number(d.slice(8))}</b>${x && x[0] ? `<i style="color:${BLUE}">+${short(x[0])}</i>` : ''}${x && x[1] ? `<i style="color:${RED}">-${short(x[1])}</i>` : ''}</button>`; }
+  for (let d = plus(g.to, 1), e = plus(monday(g.to), 6); d <= e; d = plus(d, 1)) h += out(d);
+  return `<div class="card" style="padding:8px 10px 12px"><div style="display:flex;align-items:center;justify-content:space-between"><span class="mute s13" style="padding-left:4px">${real ? 'Chỉ khoản thu và chi' : 'Mọi khoản tiền vào, ra'}</span><button class="ic" data-a="calSet" aria-label="Chọn khoản hiện trên lịch">${svg('M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0M12 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0', 23, 1.8)}</button></div><div class="cal">${h}</div></div>`;
 }
 /* Sổ giao dịch theo ngày trên Tổng quan */
 function book(L) {
@@ -174,7 +180,7 @@ function book(L) {
   const G = [], from = Math.max(0, L.length - S.hl);
   for (let i = L.length - 1; i >= from; i--) { const t = L[i]; if (!G.length || G[G.length - 1].d !== t.d) G.push({ d: t.d, x: [] }); G[G.length - 1].x.push(t); }
   const net = {}; for (const t of L) net[t.d] = (net[t.d] || 0) + t.i - t.o;
-  return G.map((g) => `<section class="list" style="padding:8px 16px"><div class="dhead"><span class="dn">${g.d.slice(8)}</span><span class="g"><span class="b s14" style="display:block">${WD[at(g.d).getDay()]}</span><span class="mute s14">tháng ${Number(g.d.slice(5, 7))} ${g.d.slice(0, 4)}</span></span><span class="b num">${net[g.d] < 0 ? '−' : '+'}${fmt(net[g.d])}</span></div>${g.x.map((t) => `<button class="row" style="border:0" data-a="tx" data-v="${esc(t.id)}"><span class="sq" style="width:40px;height:40px;border-radius:20px;background:${C[t.c][1]};color:#fff">${svg(C[t.c][2])}</span><span class="g"><span class="cut b">${C[t.c][0]}</span><span class="cut mute s14">${esc(sub(t))}</span>${noteLine(t)}</span><span class="num" style="color:${t.earn ? BLUE : t.spend ? RED : 'var(--mute)'}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button>`).join('')}</section>`).join('') + (from ? `<button class="btn soft" data-a="moreHome">Xem thêm ${from} giao dịch</button>` : '');
+  return G.map((g) => `<section class="list" style="padding:8px 16px"><div class="dhead"><span class="dn">${g.d.slice(8)}</span><span class="g"><span class="b s14" style="display:block">${g.d === today() ? 'Hôm nay' : g.d === plus(today(), -1) ? 'Hôm qua' : WD[at(g.d).getDay()]}</span><span class="mute s14">tháng ${Number(g.d.slice(5, 7))} ${g.d.slice(0, 4)}</span></span><span class="b num">${net[g.d] < 0 ? '−' : '+'}${fmt(net[g.d])}</span></div>${g.x.map((t) => `<button class="row" style="border:0" data-a="tx" data-v="${esc(t.id)}"><span class="sq" style="width:40px;height:40px;border-radius:20px;background:${C[t.c][1]};color:#fff">${svg(C[t.c][2])}</span><span class="g"><span class="cut b">${C[t.c][0]}</span><span class="cut mute s14">${esc(sub(t))}</span>${noteLine(t)}</span><span class="num" style="color:${t.earn ? BLUE : t.spend ? RED : 'var(--mute)'}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button>`).join('')}</section>`).join('') + (from ? `<button class="btn soft" data-a="moreHome">Xem thêm ${from} giao dịch</button>` : '');
 }
 /* Dòng phụ: tên người ở đầu bên kia; nếu trùng với tên mục thì hiện nội dung */
 function sub(t) { const n = title(t); return norm(n) === norm(C[t.c][0]) || t.c === 'luong' ? t.m || n : n; }
@@ -275,6 +281,8 @@ const A = {
   classify: () => { S.skip.clear(); S.pick = ''; go('classify'); },
   period: rangeSheet, per: (v) => { S.at = v; S.sel = -1; S.day = ''; S.lim = 300; S.hl = 80; render(); },
   units: () => openSheet({ html: () => `${sTitle('Xem theo')}<div class="list">${UNITS.map(([k, n]) => `<button class="row" data-a="unit" data-v="${k}"><span class="g">${n}</span>${k === unit() ? `<span class="pos">${svg('M5 12l5 5 9-10', 22, 2.6)}</span>` : ''}</button>`).join('')}</div>` }),
+  calSet: () => openSheet({ html: () => `${sTitle('Lịch hiển thị')}<div class="list">${[[0, 'Mọi khoản', 'Gồm cả tiết kiệm, chuyển cho vợ, nạp và rút ví'], [1, 'Chỉ khoản thu và chi', 'Bỏ qua tiền chỉ chuyển chỗ']].map(([v, n, d]) => `<button class="row" data-a="calReal" data-v="${v}"><span class="g">${n}<span class="mute s13" style="display:block">${d}</span></span>${+!!db.set.calReal === v ? `<span class="pos">${svg('M5 12l5 5 9-10', 22, 2.6)}</span>` : ''}</button>`).join('')}</div>` }),
+  calReal: (v) => { db.set.calReal = v === '1'; save(); closeSheet(); render(); },
   cal: () => { S.cal = !S.cal; S.day = ''; render(); }, calDay: (v) => { S.day = S.day === v ? '' : v; render(); if (S.day) document.querySelector('.dhead').scrollIntoView({ block: 'center' }); }, moreHome: () => { S.hl += 100; render(); },
   unit: (v) => {
     closeSheet();

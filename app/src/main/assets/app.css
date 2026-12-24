@@ -72,14 +72,15 @@ input{border:0;background:none;min-width:0;width:100%;-webkit-user-select:text;u
 .acts{display:flex;border-top:1px solid var(--line)}
 .acts button{flex:1;min-height:54px;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--acc);font-size:16px;font-weight:600;white-space:nowrap}
 .acts button+button{border-left:1px solid var(--line)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:12px 8px;border-top:1px solid var(--line)}
-.cal button{height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;padding-top:3px;line-height:15px}
-.cal b{font-size:15px;line-height:20px;font-weight:600}.cal i{font-style:normal;font-size:11px;line-height:13px}
-.cal button:disabled b{color:#77777F;font-weight:400}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .wd{font-size:12.5px;font-weight:500;color:var(--mute);text-align:center;padding:2px 0 4px}
+.cal .out{text-align:center;padding-top:7px;font-size:15px;line-height:20px;color:#A5A5AD}
+.cal button{height:62px;border-radius:11px;background:#F1F1F4;display:flex;flex-direction:column;align-items:center;padding-top:6px;overflow:hidden}
+.cal b{min-width:22px;height:22px;border-radius:11px;font-size:15px;line-height:22px;font-weight:600;text-align:center}
+.cal i{font-style:normal;font-size:10.5px;line-height:14px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
+.cal button:disabled b{color:#77777F}
+.cal .now-d b,.cal .now-d:disabled b{background:var(--acc);color:#fff}
 .cal .on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
-.nt{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:14px;line-height:19px;color:var(--ink)}
-.nt svg{flex:none;color:var(--acc)}
-.nt .cut{min-width:0}
 .bn{padding:13px 14px;display:flex;flex-direction:column;gap:11px}
 .bn .box{display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;border-radius:14px}
 .bn input{height:46px;font-size:16px}
@@ -122,3 +123,6 @@ input[type=date]{min-height:44px;font-size:17px}
 #toast{position:absolute;left:24px;right:24px;top:14px;margin:auto;width:fit-content;max-width:88%;padding:12px 18px;border-radius:22px;background:#26262B;color:#fff;font-size:15px;line-height:20px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.nt{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:14px;line-height:19px;color:var(--ink)}
+.nt svg{flex:none;color:var(--acc)}
+.nt .cut{min-width:0}

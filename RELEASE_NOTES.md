@@ -1,1 +1,2 @@
-- Màn Chưa ghi chú: liệt kê các khoản trên 500.000 ₫ chưa có ghi chú, gõ ghi chú ngay trong danh sách.
+- Lịch giao diện mới: mỗi ngày một ô, tiền vào và tiền ra rõ hơn, hôm nay được khoanh tròn.
+- Chọn được lịch hiện mọi khoản hay chỉ khoản thu và chi.
