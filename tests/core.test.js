@@ -7,7 +7,17 @@ const st = { holder: 'NGUYEN VAN THU', from: '2026-01-25', to: '2026-02-24', txn
   t('2026-01-27', 'M SERVICE JSC', 'NAP VI MOMO x', 100000, 0), t('2026-01-28', '', 'Gui tiet kiem Online', 5e6, 0), t('2026-01-31', 'LE THI B', 'chuyen tien', 2e6, 0),
   t('2026-02-01', '', 'LE THI B chuyen tien', 0, 1e6), t('2026-02-02', 'TRAN C', 'chuyen tien', 50000, 0), t('2026-02-24', 'HIGHLANDS COFFEE', 'order', 65000, 0)] };
 let { db, added, dup } = K.merge(K.empty(), st);
-A.deepStrictEqual([added, dup, db.set.start], [9, 0, 25]);
+A.deepStrictEqual([added, dup, db.set.start], [9, 0, 1]);
+A.deepStrictEqual([K.range('month', '2026-08-15', db).from, K.range('month', '2026-08-15', db).to], ['2026-08-01', '2026-08-31']);
+A.strictEqual(K.migrate({ set: { start: 25, startSet: true } }).set.start, 1);
+A.strictEqual(K.migrate({ set: { start: 25, cal: true } }).set.start, 25);
+A.deepStrictEqual(K.tabs('month', db, '2026-03-05').map((x) => x.t), ['1/2026', 'Tháng trước', 'Tháng này']);
+A.deepStrictEqual(K.tabs('week', db, '2026-02-10').map((x) => x.t).slice(-4), ['Tuần trước', 'Tuần này', '16/2 – 22/2', '23/2 – 1/3']);
+A.deepStrictEqual(K.tabs('quarter', db, '2026-08-05').map((x) => x.t), ['Quý 1/2026', 'Quý trước', 'Quý này']);
+A.deepStrictEqual(K.tabs('year', K.empty(), '2026-08-05').map((x) => x.t), ['Năm nay']);
+const sl = K.slices([{ c: 'an', sum: 90 }, { c: 'di', sum: 5 }, { c: 'be', sum: 3 }, { c: 'sk', sum: 1 }, { c: 'hh', sum: 1 }]);
+A.deepStrictEqual([sl.length, sl[3].c, Math.round(sl[3].a1)], [4, 'khac', 360]);
+db.set.start = 25;
 A.strictEqual(K.merge(db, st).added, 0);
 let a = K.tag(db);
 A.deepStrictEqual(a.map((x) => x.c), ['luong', 'hoan', 'hoanvao', 'momo', 'tk', 'no', 'khacvao', 'no', 'an']);
@@ -21,6 +31,7 @@ const R = (u, d, c) => K.range(u, d, db, c), mon = R('month', '2026-02-01');
 let s = K.summary(a, mon, K.buckets('month', mon));
 A.deepStrictEqual([mon.from, mon.to, s.bars.length, s.spend, s.bal], ['2026-01-25', '2026-02-24', 31, 215000, bal]);
 A.strictEqual(s.bars.reduce((x, y) => x + y.n, 0), s.spend);
+A.deepStrictEqual([s.open, s.earn, s.open + s.in - s.out], [1e7, 2e7, s.bal]);
 const ft = (r) => [r.from, r.to];
 A.deepStrictEqual(ft(R('week', '2026-02-01')), ['2026-01-26', '2026-02-01']);
 A.deepStrictEqual(ft(R('quarter', '2026-02-01')), ['2026-01-01', '2026-03-31']);

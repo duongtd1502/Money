@@ -1,3 +1,3 @@
-- Danh sách mục chi tiêu hay dùng để tick chọn, và tự tạo mục của bạn.
-- Xem theo Ngày, Tuần, Tháng, Quý, Năm, Tất cả hoặc khoảng tùy chọn.
-- Tìm và xóa giao dịch trùng; nhập lại sao kê đã có thì app báo và tự bỏ qua.
+- Tháng, tuần, quý, năm xem đúng theo lịch: tháng 8 chỉ có tháng 8.
+- Dải tab trượt ngang: 10/2026, Tháng trước, Tháng này; tương tự với tuần, quý, năm.
+- Báo cáo mới: số dư đầu và cuối, thu nhập ròng, biểu đồ tròn theo nhóm thu và chi.

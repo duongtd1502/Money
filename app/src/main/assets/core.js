@@ -44,6 +44,8 @@ const BASE = Object.keys(C), DEF = ['an', 'cho', 'sam', 'nha', 'di', 'be', 'sk',
 const COLORS = ['#0A6B5D', '#2F62C9', '#7A45B8', '#A8326E', '#B3261E', '#C2500F', '#A86400', '#3F7A1E', '#1F7A8C', '#4E6472'];
 const ICONS = ['sao', 'tim', 'cafe', 'an', 'sam', 'nha', 'di', 'bay', 'hoc', 'may', 'cua', 'giay', 'nguoi', 'cun', 'ta', 'hh'];
 const clean = (n) => String(n || '').replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28);
+/* Bản 1.1.0 trở về trước tự lấy ngày bắt đầu tháng theo sao kê; từ 1.2.0 tháng theo đúng lịch */
+function migrate(d) { if (d && d.set && !d.set.cal) { d.set.start = 1; d.set.cal = true; delete d.set.startSet; } return d; }
 /* Nạp các mục tự tạo vào bảng mục; dữ liệu có thể đến từ file sao lưu nên phải lọc */
 function useCats(db) {
   for (const k of Object.keys(C)) if (!BASE.includes(k)) delete C[k];
@@ -55,6 +57,8 @@ function useCats(db) {
 /* Mục hiện khi phân loại, theo đúng thứ tự trong danh sách */
 function outCats(db) { return LIB.flatMap((g) => g[1].map((x) => x[0])).concat(db.mine.map((x) => x.id)).filter((c) => db.cats.includes(c)).concat('khac'); }
 const IN = ['luong', 'vovao', 'minhvao', 'vayvao', 'khacvao'];
+/* Thu nhập thật; tiền tất toán tiết kiệm, rút ví, vay... chỉ là tiền chuyển chỗ */
+const EARN = ['luong', 'lai', 'khacvao'];
 const PAIR = { vo: 'vovao', minh: 'minhvao', vay: 'vayvao' };
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -67,7 +71,7 @@ const dmy = (s) => dm(s) + '/' + s.slice(0, 4);
 const WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const txId = (t) => [t.d, t.o, t.i, t.s, t.r].join('|');
 
-const empty = () => ({ v: 1, txns: [], rules: {}, over: {}, budget: {}, cats: DEF.slice(), mine: [], holder: '', set: { start: 1, startSet: false, unit: 'month', voChi: false, lock: false, remind: false, keep: true, pass: '' } });
+const empty = () => ({ v: 1, txns: [], rules: {}, over: {}, budget: {}, cats: DEF.slice(), mine: [], holder: '', set: { start: 1, cal: true, unit: 'month', voChi: false, lock: false, remind: false, keep: true, pass: '' } });
 
 const KW = [
   ['cho', /bach hoa xanh|winmart|vinmart|co\.?op ?mart|lotte mart|aeon|big ?c\b|mega market|sieu thi|tap hoa/], ['be', /con cung|bibo mart|kids ?plaza|ta sua|mam non/],
@@ -123,7 +127,7 @@ function tag(db) {
     const id = txId(t), key = norm(who(t)), rule = db.rules[key], side = t.i ? 'i' : 'o';
     let c = db.over[id] || pair[k] || (rule && rule[side]) || auto(t, db.holder, db.cats);
     if (!C[c]) c = t.i ? 'khacvao' : 'no';
-    return Object.assign({}, t, { id, key, c, who: who(t), spend: !t.i && (C[c][3] === 'chi' || (c === 'vo' && db.set.voChi)) });
+    return Object.assign({}, t, { id, key, c, who: who(t), spend: !t.i && (C[c][3] === 'chi' || (c === 'vo' && db.set.voChi)), earn: !!t.i && (EARN.includes(c) || (c === 'vovao' && db.set.voChi)) });
   });
 }
 function setRule(db, key, name, side, c) {
@@ -170,11 +174,6 @@ function merge(db, st) {
     if (k !== undefined) { used.add(k); dup++; } else add.push(t);
   }
   const n = Object.assign({}, db, { txns: db.txns.concat(add).map((t, i) => [t, i]).sort((a, b) => a[0].d < b[0].d ? -1 : a[0].d > b[0].d ? 1 : a[1] - b[1]).map((x) => x[0]), holder: db.holder || st.holder, set: Object.assign({}, db.set) });
-  if (!n.set.startSet && st.from) {
-    const d = Number(st.from.slice(8));
-    if (d <= 28 && (at(st.to) - at(st.from)) / 864e5 >= 25) n.set.start = d;
-    n.set.startSet = true;
-  }
   return { db: n, added: add.length, dup };
 }
 function periodOf(d, start) { const x = at(d); if (x.getDate() < start) x.setMonth(x.getMonth() - 1, start); else x.setDate(start); return iso(x); }
@@ -195,6 +194,33 @@ function range(unit, d, db, cus) {
   const f = periodOf(d, db.set.start), t = periodEnd(f);
   return { from: f, to: t, name: db.set.start === 1 ? 'Tháng ' + m + '/' + y : dm(f) + ' – ' + dmy(t) };
 }
+/* Các tab liên tiếp từ giao dịch đầu tiên đến hôm nay: ..., 10/2026, Tháng trước, Tháng này */
+function tabs(unit, db, today) {
+  const T = db.txns, L = [], W = { week: ['Tuần này', 'Tuần trước'], month: ['Tháng này', 'Tháng trước'], quarter: ['Quý này', 'Quý trước'], year: ['Năm nay', 'Năm trước'] }[unit];
+  const lastD = T.length && T[T.length - 1].d > today ? T[T.length - 1].d : today, first = T.length && T[0].d < today ? T[0].d : today;
+  const cur = range(unit, today, db), prev = range(unit, plus(cur.from, -1), db);
+  for (let g = range(unit, lastD, db); L.length < 600; g = range(unit, plus(g.from, -1), db)) {
+    const y = g.from.slice(0, 4), m = Number(g.from.slice(5, 7));
+    const t = g.from === cur.from ? W[0] : g.from === prev.from ? W[1] : unit === 'week' ? dm(g.from) + ' – ' + dm(g.to) : unit === 'year' ? y : unit === 'quarter' ? 'Quý ' + Math.ceil(m / 3) + '/' + y : db.set.start === 1 ? m + '/' + y : dm(g.from) + ' – ' + dm(g.to);
+    L.push({ from: g.from, to: g.to, t });
+    if (g.from <= first) break;
+  }
+  return L.reverse();
+}
+/* Phần của biểu đồ tròn: tối đa 6 mục lớn, còn lại gộp vào một phần */
+function slices(list) {
+  const L = list.filter((x) => x.sum > 0).sort((a, b) => b.sum - a.sum), tot = L.reduce((a, x) => a + x.sum, 0);
+  let big = L.filter((x, i) => i < 6 && x.sum / tot >= 0.02);
+  if (L.length - big.length === 1) big = L;
+  const rest = L.slice(big.length), out = big.map((x) => ({ c: x.c, sum: x.sum }));
+  if (rest.length) out.push({ c: 'khac', sum: rest.reduce((a, x) => a + x.sum, 0) });
+  let a = 0;
+  for (const x of out) { x.p = x.sum / tot; x.a0 = a; a += x.p * 360; x.a1 = a; x.at = (x.a0 + x.a1) / 2; }
+  /* đẩy các nhãn ra xa nhau để không đè lên nhau */
+  const gap = Math.min(36, 330 / out.length);
+  for (let k = 0; k < 80 && out.length > 1; k++) out.forEach((x, i) => { const y = out[(i + 1) % out.length], d = ((y.at - x.at) % 360 + 360) % 360, e = i + 1 === out.length && out.length === 2 ? gap : d; if (e < gap) { x.at -= (gap - e) / 2; y.at += (gap - e) / 2; } });
+  return out;
+}
 /* Chia khoảng thành các cột của biểu đồ: theo ngày, tuần, tháng hoặc năm */
 function buckets(unit, r) {
   const n = Math.round((at(r.to) - at(r.from)) / 864e5) + 1, out = [];
@@ -211,15 +237,16 @@ function buckets(unit, r) {
 }
 function summary(all, r, bars) {
   const tx = all.filter((t) => t.d >= r.from && t.d <= r.to), cat = {};
-  let spend = 0, out = 0, inn = 0, bal = 0;
-  for (const t of all) if (t.d <= r.to) bal = t.s; else break;
+  let spend = 0, earn = 0, out = 0, inn = 0, bal = 0, open = null;
+  for (const t of all) { if (t.d > r.to) break; if (t.d < r.from) open = t.s; else if (open === null) open = t.s - t.i + t.o; bal = t.s; }
   for (const t of tx) {
     const x = cat[t.c] = cat[t.c] || { c: t.c, n: 0, sum: 0 };
     x.n++; x.sum += t.o + t.i; out += t.o; inn += t.i;
     if (t.spend) spend += t.o;
+    if (t.earn) earn += t.i;
   }
   for (const b of bars || []) b.n = all.reduce((a, t) => t.spend && t.d >= b.from && t.d <= b.to ? a + t.o : a, 0);
-  return { tx, bars, cat, spend, out, in: inn, bal };
+  return { tx, bars, cat, spend, earn, open: open || 0, out, in: inn, bal };
 }
 /* Những người nhận chưa rõ mục, khoản lớn trước */
 function queue(all) {
@@ -245,4 +272,4 @@ function title(t) {
   if (t.c === 'luong' && !t.p) return 'Lương';
   return nice(t.who || t.m);
 }
-if (typeof module !== 'undefined') module.exports = { C, I, LIB, ICONS, IN, UNITS, useCats, outCats, findDups, dropTxns, range, buckets, same, norm, fmt, empty, tag, merge, setRule, periods, periodOf, periodEnd, summary, queue, nice, title, txId, who, auto };
+if (typeof module !== 'undefined') module.exports = { C, I, LIB, ICONS, IN, UNITS, useCats, outCats, findDups, dropTxns, range, buckets, tabs, slices, migrate, same, norm, fmt, empty, tag, merge, setRule, periods, periodOf, periodEnd, summary, queue, nice, title, txId, who, auto };
