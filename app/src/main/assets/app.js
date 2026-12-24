@@ -8,7 +8,7 @@ const sq = (c) => `<span class="sq" style="background:${C[c][1]};color:#fff">${s
 
 const BLUE = '#1F6FD0', fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
 let db = null, all = [], info = {};
-const S = { scr: 'home', back: [], at: '', cus: null, sel: -1, tab: 'all', q: '', cat: '', file: null, pass: '', show: false, busy: '', lim: 300, st: null, up: null, upMsg: '', skip: new Set(), pick: '' };
+const S = { scr: 'home', back: [], at: '', cus: null, sel: -1, tab: 'all', q: '', cat: '', file: null, pass: '', show: false, busy: '', lim: 300, hl: 80, cal: false, day: '', st: null, up: null, upMsg: '', skip: new Set(), pick: '' };
 let sheet = null;
 
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
@@ -21,14 +21,15 @@ const rng = () => range(unit(), S.at || last(), db, S.cus);
 /* Dải tab trượt ngang; riêng Ngày dùng mũi tên vì có quá nhiều ngày */
 function strip(u) {
   const g = range(u, S.at || today(), db);
-  return `<div class="strip" role="group" aria-label="Chọn khoảng">${tabs(u, db, today()).map((x) => `<button class="${x.from === g.from ? 'on' : ''}" aria-pressed="${x.from === g.from}" data-a="per" data-v="${x.from}">${x.t}</button>`).join('')}</div>`;
+  const T = tabs(u, db, today()), now = range(u, today(), db).from;
+  return `<div class="swrap"><div class="strip" role="group" aria-label="Chọn khoảng">${T.map((x) => `<button class="${x.from === g.from ? 'on' : ''}" aria-pressed="${x.from === g.from}" data-a="per" data-v="${x.from}">${x.t}</button>`).join('')}</div>${g.from !== now ? `<button class="now" data-a="per" data-v="${now}" aria-label="Về hiện tại">${svg('M4 6l7 6-7 6zM12 6l7 6-7 6zM21 6v12', 20, 1.8)}</button>` : ''}</div>`;
 }
 function ranger() {
   const u = unit(), g = rng(), end = last() > today() ? last() : today();
   const ar = (on, v, n, d) => u === 'day' ? `<button class="ic" ${on ? '' : 'disabled'} data-a="step" data-v="${v}" aria-label="${n}">${svg(d, 20, 2.4)}</button>` : '';
-  return `<div class="chips" role="group" aria-label="Xem theo">${UNITS.map(([k, n]) => `<button class="${u === k ? 'on' : ''}" aria-pressed="${u === k}" data-a="unit" data-v="${k}">${n}</button>`).join('')}</div>
-${['week', 'month', 'quarter', 'year'].includes(u) ? strip(u) : `<div class="step">${ar(g.from > all[0].d, -1, 'Ngày trước', 'M15 5l-7 7 7 7')}<button class="pill" data-a="period"><span class="cut">${g.name}</span>${u === 'all' ? '' : svg('M6 9l6 6 6-6', 14, 2.6)}</button>${ar(g.to < end, 1, 'Ngày sau', 'M9 5l7 7-7 7')}</div>`}`;
+  return `${['week', 'month', 'quarter', 'year'].includes(u) ? strip(u) : `<div class="step">${ar(g.from > all[0].d, -1, 'Ngày trước', 'M15 5l-7 7 7 7')}<button class="pill" data-a="period"><span class="cut">${g.name}</span>${u === 'all' ? '' : svg('M6 9l6 6 6-6', 14, 2.6)}</button>${ar(g.to < end, 1, 'Ngày sau', 'M9 5l7 7-7 7')}</div>`}`;
 }
+const unitPill = () => `<button class="pill" data-a="units" aria-label="Xem theo">${svg('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', 17)}${UNITS.find((x) => x[0] === unit())[1]}${svg('M8 10l4-4 4 4M8 14l4 4 4-4', 15, 2.2)}</button>`;
 /* Biểu đồ tròn có biểu tượng và phần trăm quanh vòng */
 function donut(list, name) {
   const L = slices(list), P = (r, a, w) => { const x = (a - 90) * Math.PI / 180; return [98 + (w || r) * Math.cos(x), 92 + r * Math.sin(x)].map((v) => v.toFixed(1)); };
@@ -39,7 +40,7 @@ function donut(list, name) {
 }
 function save() { refresh(); if (call('save', JSON.stringify(db)) !== 'ok') toast('Chưa lưu được dữ liệu. Kiểm tra dung lượng máy.'); }
 function go(scr, keep) { if (keep !== false && scr !== S.scr) S.back.push(S.scr); S.scr = scr; S.sel = -1; closeSheet(); $('toast').classList.remove('on'); render(); $('view').scrollTop = 0; }
-function root(scr) { S.back = scr === 'home' ? [] : ['home']; S.scr = scr; S.sel = -1; render(); $('view').scrollTop = 0; }
+function root(scr) { S.back = scr === 'home' ? [] : ['home']; S.scr = scr; S.sel = -1; S.day = ''; render(); $('view').scrollTop = 0; }
 function goBack() {
   if (sheet) { closeSheet(); return true; }
   if (!S.back.length) return false;
@@ -51,7 +52,16 @@ const V = {
   lock: () => `<div class="pg full" style="text-align:center"><div class="sp"></div><h1>Money đang khóa</h1><div class="sp"></div><button class="btn" data-a="unlock">Mở khóa</button></div>`,
   home() {
     if (!db.txns.length) return `<div class="pg"><h1>Tổng quan</h1><div class="card" style="padding:26px 20px;display:flex;flex-direction:column;gap:12px"><h2 style="padding:0">Chưa có sao kê nào</h2><p class="mute s15">Tải sao kê dạng Excel từ app ngân hàng, rồi chọn file ZIP hoặc XLSX ở đây.</p><button class="btn" data-a="go" data-v="file">Nhập sao kê</button><button class="link" data-a="restore">Khôi phục từ file sao lưu</button></div></div>`;
-    const u = unit(), g = rng(), s = summary(all, g, buckets(u, g)), B = s.bars, mx = Math.max(1, ...B.map((d) => d.n)), q = queue(all).length, sel = B[S.sel];
+    const u = unit(), g = rng(), s = summary(all, g), q = queue(all).length, days = Math.round((at(g.to) - at(g.from)) / 864e5) + 1, can = days > 1 && days <= 31, cal = S.cal && can;
+    const tx = S.day && cal ? s.tx.filter((t) => t.d === S.day) : s.tx, net = s.in - s.out;
+    return `<div class="pg"><div class="top">${unitPill()}<button class="ic" data-a="find" aria-label="Tìm giao dịch">${svg('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', 21, 2.2)}</button></div>
+<div style="text-align:center"><div class="mute s15">Số dư</div><div class="num" style="font-size:25px;line-height:32px;font-weight:700">${fmtS(s.bal)} ₫</div></div>${ranger()}
+<div class="card" style="padding:0"><div style="padding:16px 18px 13px"><div class="kv"><span class="mute">Tiền vào</span><span class="num">${s.in ? '+' : ''}${fmt(s.in)} ₫</span></div><div class="kv"><span class="mute">Tiền ra</span><span class="num">${s.out ? '−' : ''}${fmt(s.out)} ₫</span></div><div class="kv s14"><span class="mute">Trong đó chi tiêu</span><span class="num mute">${fmt(s.spend)} ₫</span></div><div class="kv" style="justify-content:flex-end"><span class="num b" style="border-top:1px solid #C9C9CF;padding:7px 0 0 48px">${net < 0 ? '−' : net ? '+' : ''}${fmt(net)} ₫</span></div></div>
+<div class="acts"><button data-a="go" data-v="report">${svg('M4 20v-7h4v7zM10 20V9h4v11zM16 20V4h4v16z', 20, 1.8)}Xem báo cáo</button>${can ? `<button data-a="cal" aria-expanded="${cal}">${svg('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', 20, 1.8)}${cal ? 'Ẩn lịch' : 'Hiện lịch'}${svg(cal ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', 15, 2.4)}</button>` : ''}</div>${cal ? calendar(g, s) : ''}</div>
+${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="classify"><span>${q} người nhận cần phân loại</span>${CHEV}</button>` : ''}${book(tx)}</div>`;
+  },
+  report() {
+    const u = unit(), g = rng(), s = summary(all, g, buckets(u, g)), B = s.bars, mx = Math.max(1, ...B.map((d) => d.n)), sel = B[S.sel];
     const rows = Object.values(s.cat).filter((c) => C[c.c][3] === 'chi' || (c.c === 'vo' && db.set.voChi)).sort((a, b) => b.sum - a.sum);
     const n = B.length, each = n <= 7 || u === 'year', ax = n < 5 ? B.map((_, i) => i) : [0, Math.round((n - 1) / 4), Math.round((n - 1) / 2), Math.round((n - 1) * 3 / 4), n - 1];
     const lit = (d, i) => !d.n ? '#D5D5DB' : (u === 'day' ? d.from === g.from : S.sel < 0 || S.sel === i) ? '#0A6B5D' : '#C4DBD6';
@@ -60,14 +70,13 @@ const V = {
     const inc = Object.values(s.cat).filter((c) => s.tx.some((t) => t.earn && t.c === c.c));
     const line = (n, v, k, co) => `<div class="b num" style="margin-top:14px;font-size:18px;color:${co}">${fmt(v)}</div><div class="hb"><i style="width:${Math.max(1, v / top * 100)}%;background:${co}"></i><span style="${v / top < 0.4 ? 'color:var(--ink);left:' + (v / top * 100 + 2) + '%' : ''}">${n}</span></div>`;
     const tile = (n, v, k, co) => `<button class="tile" data-a="cat" data-v="${k}"><span class="g"><span class="mute s14">${n}</span><span class="b num" style="display:block;color:${co}">${fmt(v)}</span></span>${CHEV}</button>`;
-    return `<div class="pg"><h1>Tổng quan</h1>${ranger()}
+    return `<div class="pg"><div class="top"><button class="ic" data-a="back" aria-label="Đóng báo cáo">${svg('M6 6l12 12M18 6L6 18', 20, 2.4)}</button><span class="b">Báo cáo</span>${unitPill()}</div>${ranger()}
 <div class="bal"><div><span class="mute">Số dư đầu</span><span class="num">${fmtS(s.open)} ₫</span></div><div><span class="mute">Số dư cuối</span><span class="num b">${fmtS(s.bal)} ₫</span></div></div>
 ${s.tx.length ? `<div class="card"><div class="top"><span class="b">Thu nhập ròng</span><button class="pos b s15" style="min-height:32px" data-a="go" data-v="flow">Xem chi tiết</button></div><div class="big" style="font-size:30px;line-height:38px;color:${net < 0 ? 'var(--red)' : 'var(--acc)'}">${net < 0 ? '−' : '+'}${fmt(net)} ₫</div>${line('Khoản thu', s.earn, 'thu', BLUE)}${line('Khoản chi', s.spend, 'chi', 'var(--red)')}${skip ? `<p class="mute s13" style="margin-top:12px">Chưa tính ${fmt(skip)} ₫ tiền chuyển chỗ, như gửi tiết kiệm${db.set.voChi ? '' : ', chuyển qua lại với vợ'} và rút ví.</p>` : ''}</div>
 <div class="card"><div class="b">Báo cáo theo nhóm</div><div class="tiles">${tile('Khoản thu', s.earn, '*thu', BLUE)}${tile('Khoản chi', s.spend, '*chi', 'var(--red)')}</div><div class="pies">${donut(inc, 'Khoản thu')}${donut(rows, 'Khoản chi')}</div></div>` : '<p class="mute s15" style="text-align:center;padding:24px 20px">Không có giao dịch trong khoảng này.</p>'}
 ${s.tx.length || u === 'day' ? `<div class="card"><div class="mute s15">Khoản chi${sel ? ' ' + when(sel) : u === 'day' ? ' ' + when(g) : ''}</div><div class="big" style="font-size:30px;line-height:38px">${fmt(sel ? sel.n : s.spend)} ₫</div>
 <div class="bars" style="gap:${n > 14 ? 3 : 6}px">${B.map((d, i) => `<button data-a="bar" data-v="${i}" aria-label="${when(d)}: ${fmt(d.n)} đồng"><i style="height:${Math.max(3, Math.round(d.n / mx * 108))}px;background:${lit(d, i)}"></i></button>`).join('')}</div>
 <div class="axis${each ? ' each' : ''}">${each ? B.map((d) => `<span>${d.t}</span>`).join('') : ax.map((i) => `<span>${B[i].t}</span>`).join('')}</div></div>` : ''}
-${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;align-items:center;justify-content:space-between" data-a="classify"><span>${q} người nhận cần phân loại</span>${CHEV}</button>` : ''}
 ${rows.length ? `<h2>Tiền đi đâu</h2><div class="list">${rows.map((c) => `<button class="row" style="border:0" data-a="cat" data-v="${c.c}">${sq(c.c)}<span class="g"><span style="display:flex;justify-content:space-between;gap:8px"><span class="cut">${C[c.c][0]}</span><span class="b num">${fmt(c.sum)} ₫</span></span><span class="track"><i style="width:${Math.max(1, c.sum / rows[0].sum * 100)}%;background:${C[c.c][1]}"></i></span></span></button>`).join('')}</div>` : ''}</div>`;
   },
   flow() {
@@ -76,10 +85,10 @@ ${rows.length ? `<h2>Tiền đi đâu</h2><div class="list">${rows.map((c) => `<
     const rs = (k) => Object.values(s.cat).filter((c) => C[c.c][3] === k && !(c.c === 'vo' && db.set.voChi)).map((c) => [C[c.c][0], c.sum, c.n, C[c.c][1], c.c]).sort((a, b) => b[1] - a[1]);
     const chi = s.tx.filter((t) => t.spend).length;
     const out = (chi ? [['Chi tiêu', s.spend, chi, '#0A6B5D', '*chi']] : []).concat(rs('ra')).sort((a, b) => b[1] - a[1]);
-    return `<div class="pg"><div class="top" style="justify-content:flex-start"><button class="ic" data-a="back" aria-label="Quay lại">${svg('M15 5l-7 7 7 7', 22, 2.4)}</button><h1>Dòng tiền</h1></div>${ranger()}${card('Tiền ra', s.out, out)}${card('Tiền vào', s.in, rs('vao'))}</div>`;
+    return `<div class="pg"><div class="top" style="justify-content:flex-start"><button class="ic" data-a="back" aria-label="Quay lại">${svg('M15 5l-7 7 7 7', 22, 2.4)}</button><h1>Dòng tiền</h1><span class="sp"></span>${unitPill()}</div>${ranger()}${card('Tiền ra', s.out, out)}${card('Tiền vào', s.in, rs('vao'))}</div>`;
   },
   tx() {
-    return `<div class="pg"><h1>Giao dịch</h1>${all.length ? ranger() : ''}
+    return `<div class="pg"><div class="top"><h1>Giao dịch</h1>${all.length ? unitPill() : ''}</div>${all.length ? ranger() : ''}
 <label class="search">${svg('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', 18, 2.4)}<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Tìm giao dịch" placeholder="Tìm tên, nội dung hoặc số tiền" value="${esc(S.q)}"></label>
 <div class="seg">${[['all', 'Tất cả'], ['chi', 'Chi tiêu'], ['ra', 'Không tính'], ['vao', 'Tiền vào']].map(([k, n]) => `<button class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div>
 ${S.cat ? `<button class="pill" style="align-self:flex-start" data-a="uncat">${S.cat === '*thu' ? 'Khoản thu' : C[S.cat][0]}${svg('M6 6l12 12M18 6L6 18', 14, 2.6)}</button>` : ''}<div id="txs" style="display:flex;flex-direction:column;gap:12px">${txList()}</div></div>`;
@@ -130,12 +139,31 @@ ${db.mine.length ? `<h2>Mục của bạn</h2><div class="list">${db.mine.map((x
     const li = (a, n, v) => `<button class="row" data-a="${a}"><span class="g">${n}</span><span class="mute s15">${v || ''}</span>${CHEV}</button>`;
     const u = S.up;
     return `<div class="pg"><h1>Cài đặt</h1><div class="card"><div class="b">${u ? 'Có bản cập nhật ' + esc(u.name) : 'Money ' + esc(info.version)}</div><div class="mute s14" style="margin-top:4px;white-space:pre-line">${esc(S.upMsg || (u ? u.notes : info.trial ? 'Đây là bản thử, không tự cập nhật.' : 'Bản mới được tải từ GitHub.'))}</div>${info.trial ? '' : `<button class="btn ${u ? '' : 'soft'}" style="height:48px;margin-top:14px;font-size:16px" data-a="${u ? 'install' : 'check'}">${S.busy === 'up' ? 'Đang xử lý…' : u ? 'Tải và cài đặt' : 'Kiểm tra cập nhật'}</button>`}</div>
-<div class="list">${sw('lock', 'Khóa app', 'Mở bằng vân tay hoặc mã khóa máy')}${sw('remind', 'Nhắc nhập sao kê mỗi tháng')}${sw('voChi', 'Tính tiền chuyển cho vợ vào chi tiêu')}</div>
+<div class="list">${sw('lock', 'Khóa app', 'Mở bằng vân tay hoặc mã khóa máy')}${sw('remind', 'Nhắc nhập sao kê', 'Ngày 1 và 15 hàng tháng, 9 giờ sáng')}${sw('voChi', 'Tính tiền chuyển cho vợ vào chi tiêu')}</div>
 <div class="list">${li('openCats', 'Mục chi tiêu', outCats(db).length)}${li('rules', 'Quy tắc phân loại', Object.keys(db.rules).length || '')}${li('dups', 'Tìm và xóa giao dịch trùng')}${li('start', 'Ngày bắt đầu tháng', db.set.start)}${db.set.pass ? li('forget', 'Quên mật khẩu sao kê đã nhớ') : ''}</div>
 <div class="list">${li('export', 'Xuất ra Excel')}${li('backup', 'Sao lưu')}${li('restore', 'Khôi phục')}${li('wipeAsk', '<span class="neg">Xóa toàn bộ dữ liệu</span>')}</div></div>`;
   }
 };
 const grid = (ids, on, more) => `<div class="grid">${ids.map((c) => `<button class="${on === c ? 'on' : ''}" aria-pressed="${on === c}" data-a="cho" data-v="${c}">${sq(c)}${C[c][0]}</button>`).join('')}${more ? `<button data-a="go" data-v="cats"><span class="sq" style="background:var(--soft);color:var(--acc)">${svg('M12 5v14M5 12h14')}</span>Thêm mục</button>` : ''}</div>`;
+
+const RED = '#C62F2B', short = (n) => n >= 1e6 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.', ',').replace(',0', '') + 'tr' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
+/* Lịch: mỗi ô là tiền vào và tiền ra của ngày đó */
+function calendar(g, s) {
+  const D = {}; for (const t of s.tx) { const x = D[t.d] = D[t.d] || [0, 0]; x[0] += t.i; x[1] += t.o; }
+  let h = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => `<span class="mute s13" style="text-align:center">${x}</span>`).join('') + '<span></span>'.repeat((at(g.from).getDay() + 6) % 7);
+  for (let d = g.from; d <= g.to; d = plus(d, 1)) { const x = D[d]; h += `<button class="${S.day === d ? 'on' : ''}" ${x ? '' : 'disabled'} aria-pressed="${S.day === d}" data-a="calDay" data-v="${d}"><b${d === today() ? ' class="pos"' : ''}>${Number(d.slice(8))}</b><i style="color:${BLUE}">${x && x[0] ? short(x[0]) : ''}</i><i style="color:${RED}">${x && x[1] ? short(x[1]) : ''}</i></button>`; }
+  return `<div class="cal">${h}</div>`;
+}
+/* Sổ giao dịch theo ngày trên Tổng quan */
+function book(L) {
+  if (!L.length) return '<p class="mute s15" style="text-align:center;padding:24px 20px">Không có giao dịch trong khoảng này.</p>';
+  const G = [], from = Math.max(0, L.length - S.hl);
+  for (let i = L.length - 1; i >= from; i--) { const t = L[i]; if (!G.length || G[G.length - 1].d !== t.d) G.push({ d: t.d, x: [] }); G[G.length - 1].x.push(t); }
+  const net = {}; for (const t of L) net[t.d] = (net[t.d] || 0) + t.i - t.o;
+  return G.map((g) => `<section class="list" style="padding:8px 16px"><div class="dhead"><span class="dn">${g.d.slice(8)}</span><span class="g"><span class="b s14" style="display:block">${WD[at(g.d).getDay()]}</span><span class="mute s14">tháng ${Number(g.d.slice(5, 7))} ${g.d.slice(0, 4)}</span></span><span class="b num">${net[g.d] < 0 ? '−' : '+'}${fmt(net[g.d])}</span></div>${g.x.map((t) => `<button class="row" style="border:0" data-a="tx" data-v="${esc(t.id)}"><span class="sq" style="width:40px;height:40px;border-radius:20px;background:${C[t.c][1]};color:#fff">${svg(C[t.c][2])}</span><span class="g"><span class="cut b">${C[t.c][0]}</span><span class="cut mute s14">${esc(sub(t))}</span></span><span class="num" style="color:${t.earn ? BLUE : t.spend ? RED : 'var(--mute)'}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button>`).join('')}</section>`).join('') + (from ? `<button class="btn soft" data-a="moreHome">Xem thêm ${from} giao dịch</button>` : '');
+}
+/* Dòng phụ: tên người ở đầu bên kia; nếu trùng với tên mục thì hiện nội dung */
+function sub(t) { const n = title(t); return norm(n) === norm(C[t.c][0]) || t.c === 'luong' ? t.m || n : n; }
 
 function txList() {
   const q = norm(S.q), num = S.q.replace(/[.,\s₫đ]/g, '');
@@ -150,9 +178,9 @@ function txList() {
 function render() {
   const v = $('view'), y = v.scrollTop;
   v.innerHTML = V[S.scr](); v.scrollTop = y;
-  v.querySelectorAll('.chips .on,.strip .on').forEach((on) => { on.parentNode.scrollLeft = on.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2; });
+  v.querySelectorAll('.strip .on').forEach((on) => { on.parentNode.scrollLeft = on.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2; });
   const T = [['home', 'Tổng quan', 'M5 20v-7M12 20V4M19 20v-10'], ['tx', 'Giao dịch', 'M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11'], ['budget', 'Ngân sách', 'M12 3a9 9 0 1 0 9 9M12 3v9h9a9 9 0 0 0-9-9'], ['set', 'Cài đặt', 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5']];
-  $('nav').innerHTML = ['home', 'flow', 'tx', 'budget', 'set'].includes(S.scr) ? `<div class="tabs">${T.map(([k, n, d]) => { const on = k === S.scr || (k === 'home' && S.scr === 'flow'); return `<button class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''} data-a="root" data-v="${k}">${svg(d, 23)}${n}</button>`; }).join('')}</div><button class="add" data-a="go" data-v="file" aria-label="Nhập sao kê">${svg('M12 5v14M5 12h14', 26, 2.4)}</button>` : '';
+  $('nav').innerHTML = ['home', 'report', 'flow', 'tx', 'budget', 'set'].includes(S.scr) ? `<div class="tabs">${T.map(([k, n, d]) => { const on = k === S.scr || (k === 'home' && ['flow', 'report'].includes(S.scr)); return `<button class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''} data-a="root" data-v="${k}">${svg(d, 23)}${n}</button>`; }).join('')}</div><button class="add" data-a="go" data-v="file" aria-label="Nhập sao kê">${svg('M12 5v14M5 12h14', 26, 2.4)}</button>` : '';
 }
 
 /* ---- Tấm trượt ---- */
@@ -213,7 +241,7 @@ function rangeSheet() {
 function customSheet() {
   const g = S.cus ? { from: S.cus[0], to: S.cus[1] } : rng(), f = (id, n, v) => `<label class="field"><span style="width:92px;flex:none">${n}</span><input id="${id}" type="date" value="${v}"></label>`;
   openSheet({ html: () => `${sTitle('Tùy chọn khoảng')}<div class="box">${f('d1', 'Từ ngày', g.from)}<div style="border-top:1px solid var(--line)">${f('d2', 'Đến ngày', g.to)}</div></div><button class="btn" data-a="ok">Xem khoảng này</button>`,
-    ok() { let a = $('d1').value, b = $('d2').value; if (!a || !b) return toast('Chọn đủ hai ngày'); if (a > b) [a, b] = [b, a]; S.cus = [a, b]; S.sel = -1; db.set.unit = 'custom'; save(); closeSheet(); render(); } });
+    ok() { let a = $('d1').value, b = $('d2').value; if (!a || !b) return toast('Chọn đủ hai ngày'); if (a > b) [a, b] = [b, a]; S.cus = [a, b]; S.sel = -1; S.day = ''; db.set.unit = 'custom'; save(); closeSheet(); render(); } });
 }
 function rulesSheet() {
   openSheet({ html() { const k = Object.keys(db.rules).sort(); return `${sTitle('Quy tắc phân loại')}<p class="mute s15">${k.length ? 'Bấm Xóa để app hỏi lại bạn về người đó.' : 'Chưa có quy tắc nào. Khi bạn phân loại một người nhận, app sẽ ghi nhớ ở đây.'}</p><div class="list">${k.map((x) => { const r = db.rules[x]; return `<div class="row"><span class="g"><span class="cut">${esc(nice(r.n))}</span><span class="mute s13">${[r.o, r.i].filter((c) => C[c]).map((c) => C[c][0]).join(', ')}</span></span><button class="pill neg" style="background:#FBE9E7;color:var(--red)" data-a="delRule" data-v="${esc(x)}">Xóa</button></div>`; }).join('')}</div>`; } });
@@ -225,15 +253,19 @@ const A = {
   bar: (v) => { if (unit() === 'day') { const g = rng(), d = buckets('day', g)[v].from; S.at = d; return render(); } S.sel = S.sel === +v ? -1 : +v; render(); }, tab: (v) => { S.tab = v; render(); }, uncat: () => { S.cat = ''; render(); },
   cat: (v) => { S.q = ''; S.cat = v === '*chi' ? '' : v; S.tab = v === '*chi' ? 'chi' : 'all'; go('tx'); },
   classify: () => { S.skip.clear(); S.pick = ''; go('classify'); },
-  period: rangeSheet, per: (v) => { S.at = v; S.sel = -1; S.lim = 300; render(); },
+  period: rangeSheet, per: (v) => { S.at = v; S.sel = -1; S.day = ''; S.lim = 300; S.hl = 80; render(); },
+  units: () => openSheet({ html: () => `${sTitle('Xem theo')}<div class="list">${UNITS.map(([k, n]) => `<button class="row" data-a="unit" data-v="${k}"><span class="g">${n}</span>${k === unit() ? `<span class="pos">${svg('M5 12l5 5 9-10', 22, 2.6)}</span>` : ''}</button>`).join('')}</div>` }),
+  cal: () => { S.cal = !S.cal; S.day = ''; render(); }, calDay: (v) => { S.day = S.day === v ? '' : v; render(); if (S.day) document.querySelector('.dhead').scrollIntoView({ block: 'center' }); }, moreHome: () => { S.hl += 100; render(); },
   unit: (v) => {
+    closeSheet();
     if (v === 'custom') return customSheet();
     const g = rng(), t = today(), here = all.filter((x) => x.d >= g.from && x.d <= g.to);
     if (v !== 'day' && t >= g.from && t <= g.to) S.at = t; else if (here.length) S.at = here[here.length - 1].d; else S.at = g.to < t ? g.to : t;
-    S.sel = -1; S.lim = 300; db.set.unit = v; save(); render();
+    S.sel = -1; S.day = ''; S.lim = 300; S.hl = 80; db.set.unit = v; save(); render();
   },
-  step: (v) => { const g = rng(); S.at = +v < 0 ? plus(g.from, -1) : plus(g.to, 1); S.sel = -1; S.lim = 300; render(); },
+  step: (v) => { const g = rng(); S.at = +v < 0 ? plus(g.from, -1) : plus(g.to, 1); S.sel = -1; S.day = ''; S.lim = 300; S.hl = 80; render(); },
   moreTx: () => { S.lim += 300; render(); },
+  find: () => { S.cat = ''; S.tab = 'all'; go('tx'); $('q').focus(); },
   openCats: () => go('cats'), newCat: newCatSheet, cset: (v) => sheet.set(v), dups: dupSheet, dtick: (v) => sheet.tick(+v),
   tick: (c) => { if (db.cats.includes(c)) db.cats = db.cats.filter((x) => x !== c); else db.cats.push(c); if (S.pick === c) S.pick = ''; save(); render(); },
   delCat: (c) => { const n = all.filter((t) => t.c === c).length; ask('Xóa mục ' + C[c][0] + '?', n ? n + ' giao dịch đang ở mục này sẽ trở về trạng thái tự nhận biết hoặc chưa phân loại.' : 'Chưa có giao dịch nào ở mục này.', 'Xóa mục', true, () => { db.mine = db.mine.filter((x) => x.id !== c); db.cats = db.cats.filter((x) => x !== c); delete db.budget[c]; for (const k of Object.keys(db.rules)) { if (db.rules[k].o === c) delete db.rules[k].o; if (!db.rules[k].o && !db.rules[k].i) delete db.rules[k]; } for (const k of Object.keys(db.over)) if (db.over[k] === c) delete db.over[k]; if (S.cat === c) S.cat = ''; if (S.pick === c) S.pick = ''; save(); closeSheet(); render(); }); },
@@ -245,9 +277,9 @@ const A = {
   pick: () => call('pickFile'), eye: () => { S.show = !S.show; render(); }, keep: () => { db.set.keep = !db.set.keep; if (!db.set.keep) db.set.pass = ''; save(); render(); },
   read: () => { if (!S.file) return call('pickFile'); if (S.busy) return; S.busy = 'read'; render(); call('readStatement', S.file.locked ? S.pass : ''); },
   add: () => { const n = S.m.added; db = S.m.db; if (S.file && S.file.locked && db.set.keep) db.set.pass = S.pass; const t = S.st.to; S.st = S.m = S.file = null; S.pass = ''; call('dropFile'); save(); S.at = t < last() ? t : last(); S.cat = ''; if (db.set.unit === 'custom') db.set.unit = 'month'; S.back = ['home']; S.skip.clear(); S.scr = 'home'; if (n && queue(all).length) { S.scr = 'classify'; } render(); $('view').scrollTop = 0; if (n) toast('Đã thêm ' + n + ' giao dịch'); },
-  sw: (k) => { const on = !db.set[k]; if (k === 'lock') return call('setLock', on); if (k === 'remind') return call('setReminder', on, db.set.start); db.set[k] = on; save(); render(); },
+  sw: (k) => { const on = !db.set[k]; if (k === 'lock') return call('setLock', on); if (k === 'remind') return call('setReminder', on); db.set[k] = on; save(); render(); },
   start: () => openSheet({ html: () => `${sTitle('Ngày bắt đầu tháng')}<p class="mute s15">Để số 1 nếu muốn tháng theo đúng lịch. Chọn ngày khác nếu bạn muốn tính tháng theo ngày nhận lương.</p><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">${Array.from({ length: 28 }, (_, i) => `<button data-a="day" data-v="${i + 1}" style="height:44px;border-radius:22px;text-align:center;font-weight:600;background:${db.set.start === i + 1 ? 'var(--acc);color:#fff' : 'var(--bg)'}">${i + 1}</button>`).join('')}</div>` }),
-  day: (v) => { db.set.start = +v; S.sel = -1; save(); if (db.set.remind) call('setReminder', true, +v); closeSheet(); render(); },
+  day: (v) => { db.set.start = +v; S.sel = -1; save(); closeSheet(); render(); },
   forget: () => { db.set.pass = ''; save(); render(); toast('Đã quên mật khẩu sao kê'); },
   check: () => { if (S.busy) return; S.busy = 'up'; S.upMsg = ''; render(); call('checkUpdate', true); }, install: () => { if (S.busy) return; S.busy = 'up'; S.upMsg = 'Đang tải bản mới…'; render(); call('downloadUpdate'); },
   export: () => { if (!all.length) return toast('Chưa có giao dịch để xuất'); call('exportXlsx', JSON.stringify(all.map((t) => [dmy(t.d), title(t), C[t.c][0], t.o, t.i, t.s, t.spend ? 'Có' : 'Không', t.m]))); },
@@ -276,7 +308,7 @@ const E = {
   statement: (st) => { S.busy = ''; S.st = st; S.m = merge(db, st); go('result'); },
   readError: (e) => { S.busy = ''; if (e.password && S.file) S.file.locked = true; render(); toast(e.message); },
   lock: (r) => { if (r.ok) { db.set.lock = r.on; save(); } render(); if (r.message) toast(r.message); },
-  remind: (r) => { db.set.remind = r.on; save(); render(); if (r.message) toast(r.message); },
+  remind: (r) => { const was = db.set.remind; db.set.remind = r.on; save(); render(); if (r.message) toast(r.message); else if (r.on && !was) toast('Đã bật nhắc ngày 1 và 15 hàng tháng'); },
   update: (u) => { S.busy = ''; S.up = u.name ? u : null; S.upMsg = u.message || ''; if (S.scr === 'set') render(); else if (u.name) toast('Có bản cập nhật ' + u.name + ' trong Cài đặt'); },
   message: (m) => toast(m.message),
   backupFile: () => askPass('Khôi phục', 'Dữ liệu đang có trên máy sẽ được thay bằng dữ liệu trong file sao lưu.', 'Khôi phục', false, (p) => call('restore', p)),
@@ -294,6 +326,12 @@ function boot(opened) {
   if (r === 'error') { db = null; S.scr = 'err'; render(); return; }
   const e = empty();
   try { const d = r ? migrate(JSON.parse(r)) : e; db = Object.assign(empty(), d, { set: Object.assign(e.set, d.set) }); } catch (x) { S.scr = 'err'; render(); return; }
-  S.at = ''; refresh(); S.scr = 'home'; S.back = []; render(); call('ready');
+  S.at = ''; refresh(); S.scr = 'home'; S.back = []; render(); call('ready'); askRemind();
+}
+/* Hỏi một lần để bật nhắc, vì Android cần người dùng cho phép thông báo */
+function askRemind() {
+  if (!db.txns.length || db.set.remind || db.set.asked) return;
+  db.set.asked = true; save();
+  ask('Nhắc nhập sao kê?', 'App sẽ nhắc bạn lúc 9 giờ sáng ngày 1 và 15 hàng tháng. Bạn tắt được bất cứ lúc nào trong Cài đặt.', 'Bật nhắc', false, () => { closeSheet(); call('setReminder', true); });
 }
 boot();

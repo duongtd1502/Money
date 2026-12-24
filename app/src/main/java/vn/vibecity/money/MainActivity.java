@@ -281,8 +281,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void setLock(boolean on) { lockTarget = on; askUnlock(SET_LOCK); }
         @JavascriptInterface public void unlock() { askUnlock(UNLOCK); }
-        @JavascriptInterface public void setReminder(boolean on, int day) {
-            Reminder.prefs(MainActivity.this).edit().putInt("day", day).apply();
+        @JavascriptInterface public void setReminder(boolean on) {
             if (!on) {
                 Reminder.prefs(MainActivity.this).edit().putBoolean("remind", false).apply();
                 Reminder.schedule(MainActivity.this);
