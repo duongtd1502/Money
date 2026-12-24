@@ -71,7 +71,7 @@ const dmy = (s) => dm(s) + '/' + s.slice(0, 4);
 const WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const txId = (t) => [t.d, t.o, t.i, t.s, t.r].join('|');
 
-const empty = () => ({ v: 1, txns: [], rules: {}, over: {}, budget: {}, cats: DEF.slice(), mine: [], holder: '', set: { start: 1, cal: true, unit: 'month', voChi: false, lock: false, remind: false, keep: true, pass: '' } });
+const empty = () => ({ v: 1, txns: [], rules: {}, over: {}, notes: {}, budget: {}, cats: DEF.slice(), mine: [], holder: '', set: { start: 1, cal: true, unit: 'month', voChi: false, lock: false, remind: false, keep: true, pass: '' } });
 
 const KW = [
   ['cho', /bach hoa xanh|winmart|vinmart|co\.?op ?mart|lotte mart|aeon|big ?c\b|mega market|sieu thi|tap hoa/], ['be', /con cung|bibo mart|kids ?plaza|ta sua|mam non/],
@@ -127,7 +127,7 @@ function tag(db) {
     const id = txId(t), key = norm(who(t)), rule = db.rules[key], side = t.i ? 'i' : 'o';
     let c = db.over[id] || pair[k] || (rule && rule[side]) || auto(t, db.holder, db.cats);
     if (!C[c]) c = t.i ? 'khacvao' : 'no';
-    return Object.assign({}, t, { id, key, c, who: who(t), spend: !t.i && (C[c][3] === 'chi' || (c === 'vo' && db.set.voChi)), earn: !!t.i && (EARN.includes(c) || (c === 'vovao' && db.set.voChi)) });
+    return Object.assign({}, t, { id, key, c, who: who(t), note: String((db.notes && db.notes[id]) || ''), spend: !t.i && (C[c][3] === 'chi' || (c === 'vo' && db.set.voChi)), earn: !!t.i && (EARN.includes(c) || (c === 'vovao' && db.set.voChi)) });
   });
 }
 function setRule(db, key, name, side, c) {
@@ -161,7 +161,11 @@ function findDups(db) {
   }
   return out.sort((a, b) => b.sure - a.sure || b.k - a.k);
 }
-function dropTxns(db, ks) { const x = new Set(ks); db.txns = db.txns.filter((t, k) => !x.has(k)); }
+function dropTxns(db, ks) {
+  const x = new Set(ks);
+  /* ghi chú ở dòng bị xóa thì chuyển sang dòng được giữ */
+  for (const f of findDups(db)) if (x.has(f.k) && !x.has(f.of)) { const a = txId(db.txns[f.k]), b = txId(db.txns[f.of]); if (db.notes && db.notes[a] && !db.notes[b]) db.notes[b] = db.notes[a]; }
+  db.txns = db.txns.filter((t, k) => !x.has(k)); }
 /* Trộn sao kê mới vào dữ liệu cũ. Mỗi dòng cũ chỉ khớp với một dòng mới, nên hai lần mua giống hệt nhau không bị mất. */
 function merge(db, st) {
   const g = byAmount(db.txns), used = new Set(), add = [];

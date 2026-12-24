@@ -254,13 +254,13 @@ public class MainActivity extends Activity {
             run("Không tạo được file Excel", () -> {
                 JSONArray a = new JSONArray(json);
                 List<Object[]> rows = new ArrayList<>();
-                rows.add(new Object[]{"Ngày", "Đối tác", "Mục", "Tiền ra", "Tiền vào", "Số dư", "Tính chi tiêu", "Nội dung"});
+                rows.add(new Object[]{"Ngày", "Đối tác", "Mục", "Tiền ra", "Tiền vào", "Số dư", "Tính chi tiêu", "Nội dung", "Ghi chú"});
                 for (int i = 0; i < a.length(); i++) {
                     JSONArray r = a.getJSONArray(i);
-                    rows.add(new Object[]{r.getString(0), r.getString(1), r.getString(2), r.getLong(3), r.getLong(4), r.getLong(5), r.getString(6), r.getString(7)});
+                    rows.add(new Object[]{r.getString(0), r.getString(1), r.getString(2), r.getLong(3), r.getLong(4), r.getLong(5), r.getString(6), r.getString(7), r.optString(8)});
                 }
                 java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
-                XlsxWriter.write(o, rows, new int[]{12, 30, 22, 14, 14, 14, 14, 60});
+                XlsxWriter.write(o, rows, new int[]{12, 30, 22, 14, 14, 14, 14, 60, 40});
                 saveAs("Money_" + today() + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", o.toByteArray());
             });
         }

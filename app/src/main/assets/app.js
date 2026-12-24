@@ -160,7 +160,7 @@ function book(L) {
   const G = [], from = Math.max(0, L.length - S.hl);
   for (let i = L.length - 1; i >= from; i--) { const t = L[i]; if (!G.length || G[G.length - 1].d !== t.d) G.push({ d: t.d, x: [] }); G[G.length - 1].x.push(t); }
   const net = {}; for (const t of L) net[t.d] = (net[t.d] || 0) + t.i - t.o;
-  return G.map((g) => `<section class="list" style="padding:8px 16px"><div class="dhead"><span class="dn">${g.d.slice(8)}</span><span class="g"><span class="b s14" style="display:block">${WD[at(g.d).getDay()]}</span><span class="mute s14">tháng ${Number(g.d.slice(5, 7))} ${g.d.slice(0, 4)}</span></span><span class="b num">${net[g.d] < 0 ? '−' : '+'}${fmt(net[g.d])}</span></div>${g.x.map((t) => `<button class="row" style="border:0" data-a="tx" data-v="${esc(t.id)}"><span class="sq" style="width:40px;height:40px;border-radius:20px;background:${C[t.c][1]};color:#fff">${svg(C[t.c][2])}</span><span class="g"><span class="cut b">${C[t.c][0]}</span><span class="cut mute s14">${esc(sub(t))}</span></span><span class="num" style="color:${t.earn ? BLUE : t.spend ? RED : 'var(--mute)'}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button>`).join('')}</section>`).join('') + (from ? `<button class="btn soft" data-a="moreHome">Xem thêm ${from} giao dịch</button>` : '');
+  return G.map((g) => `<section class="list" style="padding:8px 16px"><div class="dhead"><span class="dn">${g.d.slice(8)}</span><span class="g"><span class="b s14" style="display:block">${WD[at(g.d).getDay()]}</span><span class="mute s14">tháng ${Number(g.d.slice(5, 7))} ${g.d.slice(0, 4)}</span></span><span class="b num">${net[g.d] < 0 ? '−' : '+'}${fmt(net[g.d])}</span></div>${g.x.map((t) => `<button class="row" style="border:0" data-a="tx" data-v="${esc(t.id)}"><span class="sq" style="width:40px;height:40px;border-radius:20px;background:${C[t.c][1]};color:#fff">${svg(C[t.c][2])}</span><span class="g"><span class="cut b">${C[t.c][0]}</span><span class="cut mute s14">${esc(sub(t))}</span>${noteLine(t)}</span><span class="num" style="color:${t.earn ? BLUE : t.spend ? RED : 'var(--mute)'}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button>`).join('')}</section>`).join('') + (from ? `<button class="btn soft" data-a="moreHome">Xem thêm ${from} giao dịch</button>` : '');
 }
 /* Dòng phụ: tên người ở đầu bên kia; nếu trùng với tên mục thì hiện nội dung */
 function sub(t) { const n = title(t); return norm(n) === norm(C[t.c][0]) || t.c === 'luong' ? t.m || n : n; }
@@ -168,11 +168,11 @@ function sub(t) { const n = title(t); return norm(n) === norm(C[t.c][0]) || t.c 
 function txList() {
   const q = norm(S.q), num = S.q.replace(/[.,\s₫đ]/g, '');
   const g = rng(), L = all.filter((t) => t.d >= g.from && t.d <= g.to && (S.tab === 'all' || (S.tab === 'chi' ? t.spend : S.tab === 'vao' ? t.i : !t.i && !t.spend)) && (!S.cat || (S.cat === '*thu' ? t.earn : t.c === S.cat))
-    && (!q || norm(title(t) + ' ' + t.who + ' ' + t.m + ' ' + C[t.c][0]).includes(q) || (/^\d+$/.test(num) && String(t.o + t.i).includes(num))));
+    && (!q || norm(title(t) + ' ' + t.who + ' ' + t.m + ' ' + t.note + ' ' + C[t.c][0]).includes(q) || (/^\d+$/.test(num) && String(t.o + t.i).includes(num))));
   if (!L.length) return `<p class="mute s15" style="text-align:center;padding:36px 20px">${db.txns.length ? 'Không có giao dịch nào khớp. Thử từ khóa ngắn hơn hoặc chọn khoảng thời gian dài hơn.' : 'Chưa có giao dịch. Bấm dấu cộng để nhập sao kê.'}</p>`;
   const G = [], from = Math.max(0, L.length - S.lim);
   for (let i = L.length - 1; i >= from; i--) { const t = L[i]; if (!G.length || G[G.length - 1].d !== t.d) G.push({ d: t.d, x: [], s: 0 }); const g = G[G.length - 1]; g.x.push(t); if (t.spend) g.s += t.o; }
-  return G.map((g) => `<section><div class="day"><span class="b">${WD[at(g.d).getDay()]}, ${dm(g.d)}</span><span class="num">${g.s ? 'Chi ' + fmt(g.s) : ''}</span></div><div class="list">${g.x.map((t) => `<button class="row" style="border:0" data-a="tx" data-v="${esc(t.id)}">${sq(t.c)}<span class="g"><span class="cut">${esc(title(t))}</span><span class="s13 cut" style="color:${t.c === 'no' ? '#8A5200' : 'var(--mute)'}">${C[t.c][0]}</span></span><span class="b num ${t.i ? 'pos' : t.spend ? '' : 'mute'}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button>`).join('')}</div></section>`).join('') + (from ? `<button class="btn soft" data-a="moreTx">Xem thêm ${from} giao dịch</button>` : '');
+  return G.map((g) => `<section><div class="day"><span class="b">${WD[at(g.d).getDay()]}, ${dm(g.d)}</span><span class="num">${g.s ? 'Chi ' + fmt(g.s) : ''}</span></div><div class="list">${g.x.map((t) => `<button class="row" style="border:0" data-a="tx" data-v="${esc(t.id)}">${sq(t.c)}<span class="g"><span class="cut">${esc(title(t))}</span><span class="s13 cut" style="color:${t.c === 'no' ? '#8A5200' : 'var(--mute)'}">${C[t.c][0]}</span>${noteLine(t)}</span><span class="b num ${t.i ? 'pos' : t.spend ? '' : 'mute'}">${t.i ? '+' : '−'}${fmt(t.o + t.i)}</span></button>`).join('')}</div></section>`).join('') + (from ? `<button class="btn soft" data-a="moreTx">Xem thêm ${from} giao dịch</button>` : '');
 }
 
 function render() {
@@ -187,6 +187,7 @@ function render() {
 function openSheet(o) { sheet = o; drawSheet(); }
 function closeSheet() { if (sheet) { sheet = null; $('sheet').innerHTML = ''; } }
 function drawSheet() { $('sheet').innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${sheet.html()}</div>`; }
+const noteLine = (t) => t.note ? `<span class="nt">${svg('M5 19l1-4L16 5l3 3L9 18z', 14, 2)}<span class="cut">${esc(t.note)}</span></span>` : '';
 const sTitle = (t) => `<div class="top"><span style="font-size:20px;line-height:26px;font-weight:700">${t}</span><button class="ic" style="background:var(--bg)" data-a="closeSheet" aria-label="Đóng">${svg('M6 6l12 12M18 6L6 18', 18, 2.4)}</button></div>`;
 function ask(title, text, btn, bad, fn) { openSheet({ html: () => `${sTitle(title)}<p class="mute s15">${text}</p><button class="btn ${bad ? 'bad' : ''}" data-a="ok">${btn}</button>`, ok: fn }); }
 function askPass(title, text, btn, twice, fn) {
@@ -195,13 +196,17 @@ function askPass(title, text, btn, twice, fn) {
 }
 function txSheet(id) {
   const t = all.find((x) => x.id === id); if (!t) return;
-  const o = { c: t.c, one: !t.key || ['hoan', 'hoanvao'].includes(t.c), html() {
+  const o = { c: t.c, note: t.note, one: !t.key || ['hoan', 'hoanvao'].includes(t.c), html() {
     const ids = t.i ? IN : outCats(db).concat(C[t.c][3] !== 'vao' && t.c !== 'no' && !outCats(db).includes(t.c) ? [t.c] : []), n = all.filter((x) => x.key === t.key && !!x.i === !!t.i).length;
     const line = (a, b) => b ? `<div class="row" style="min-height:44px;font-size:15px"><span class="mute" style="width:84px;flex:none">${a}</span><span class="g" style="overflow-wrap:anywhere">${esc(b)}</span></div>` : '';
-    return `${sTitle(esc(title(t)))}<div class="big ${t.i ? 'pos' : ''}" style="font-size:30px;line-height:36px">${t.i ? '+' : '−'}${fmt(t.o + t.i)} ₫</div><div class="list">${line('Ngày', WD[at(t.d).getDay()] + ', ' + dmy(t.d))}${line('Mục', C[t.c][0])}${line('Nội dung', t.m)}${line('Ngân hàng', t.b)}${line('Số dư sau', fmt(t.s) + ' ₫')}</div>
-<div class="b">Đổi mục</div>${grid(ids, o.c, !t.i)}${t.key && n > 1 ? `<button class="row" role="switch" aria-checked="${!o.one}" data-a="scope"><span class="g">Áp dụng cho mọi lần<span class="mute s13" style="display:block">${n} giao dịch với ${esc(nice(t.who))} và những lần sau</span></span><span class="sw"></span></button>` : ''}<button class="btn ${o.c === t.c ? 'off' : ''}" data-a="ok">Lưu</button>`; },
+    return `${sTitle(esc(title(t)))}<div class="big ${t.i ? 'pos' : ''}" style="font-size:30px;line-height:36px">${t.i ? '+' : '−'}${fmt(t.o + t.i)} ₫</div><div class="box"><label class="field"><span style="color:var(--acc)">${svg('M5 19l1-4L16 5l3 3L9 18z', 19)}</span><input id="note" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="Ghi chú" placeholder="Thêm ghi chú" value="${esc(o.note)}"></label></div><div class="list">${line('Ngày', WD[at(t.d).getDay()] + ', ' + dmy(t.d))}${line('Mục', C[t.c][0])}${line('Nội dung', t.m)}${line('Ngân hàng', t.b)}${line('Số dư sau', fmt(t.s) + ' ₫')}</div>
+<div class="b">Đổi mục</div>${grid(ids, o.c, !t.i)}${t.key && n > 1 ? `<button class="row" role="switch" aria-checked="${!o.one}" data-a="scope"><span class="g">Áp dụng cho mọi lần<span class="mute s13" style="display:block">${n} giao dịch với ${esc(nice(t.who))} và những lần sau</span></span><span class="sw"></span></button>` : ''}<button class="btn" style="position:sticky;bottom:0" data-a="ok">Lưu</button>`; },
   pick(c) { o.c = c; drawKeep(); }, scope() { o.one = !o.one; drawKeep(); },
-  ok() { if (o.c === t.c) return closeSheet(); if (o.one) db.over[id] = o.c; else { delete db.over[id]; setRule(db, t.key, t.who, t.i ? 'i' : 'o', o.c); } save(); closeSheet(); render(); toast('Đã chuyển sang ' + C[o.c][0]); } };
+  ok() {
+    const n = o.note.replace(/\s+/g, ' ').trim(), noted = n !== t.note;
+    if (noted) { if (n) db.notes[id] = n; else delete db.notes[id]; }
+    if (o.c === t.c) { if (noted) { save(); render(); toast(n ? 'Đã lưu ghi chú' : 'Đã xóa ghi chú'); } return closeSheet(); }
+    if (o.one) db.over[id] = o.c; else { delete db.over[id]; setRule(db, t.key, t.who, t.i ? 'i' : 'o', o.c); } save(); closeSheet(); render(); toast('Đã chuyển sang ' + C[o.c][0]); } };
   openSheet(o);
 }
 function drawKeep() { const e = $('sheet').firstChild, y = e.scrollTop; drawSheet(); const n = $('sheet').firstChild; n.style.animation = 'none'; n.scrollTop = y; }
@@ -282,7 +287,7 @@ const A = {
   day: (v) => { db.set.start = +v; S.sel = -1; save(); closeSheet(); render(); },
   forget: () => { db.set.pass = ''; save(); render(); toast('Đã quên mật khẩu sao kê'); },
   check: () => { if (S.busy) return; S.busy = 'up'; S.upMsg = ''; render(); call('checkUpdate', true); }, install: () => { if (S.busy) return; S.busy = 'up'; S.upMsg = 'Đang tải bản mới…'; render(); call('downloadUpdate'); },
-  export: () => { if (!all.length) return toast('Chưa có giao dịch để xuất'); call('exportXlsx', JSON.stringify(all.map((t) => [dmy(t.d), title(t), C[t.c][0], t.o, t.i, t.s, t.spend ? 'Có' : 'Không', t.m]))); },
+  export: () => { if (!all.length) return toast('Chưa có giao dịch để xuất'); call('exportXlsx', JSON.stringify(all.map((t) => [dmy(t.d), title(t), C[t.c][0], t.o, t.i, t.s, t.spend ? 'Có' : 'Không', t.m, t.note]))); },
   backup: () => askPass('Sao lưu', 'File sao lưu được mã hóa bằng mật khẩu bạn đặt. Quên mật khẩu này thì không mở lại được file.', 'Tạo file sao lưu', true, (p) => { const d = JSON.parse(JSON.stringify(db)); d.set.pass = ''; closeSheet(); call('backup', p, JSON.stringify(d)); }),
   restore: () => call('pickBackup'),
   wipeAsk: () => ask('Xóa toàn bộ dữ liệu?', 'Giao dịch, quy tắc và ngân sách trên máy sẽ mất. Không hoàn tác được nếu bạn chưa sao lưu.', 'Xóa hết', true, () => { call('wipe'); db = empty(); S.at = ''; S.cus = null; closeSheet(); save(); S.file = null; root('home'); toast('Đã xóa dữ liệu'); }),
@@ -297,6 +302,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   const x = e.target;
   if (x.id === 'q') { S.q = x.value; $('txs').innerHTML = txList(); }
+  else if (x.id === 'note') sheet.note = x.value;
   else if (x.id === 'pass') S.pass = x.value;
   else if (x.id === 'lim') { const n = x.value.replace(/\D/g, '').slice(0, 12); x.value = n ? fmt(Number(n)) : ''; }
 });

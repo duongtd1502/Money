@@ -51,7 +51,10 @@ A.deepStrictEqual([K.merge(e.db, { txns: [mk('FT1\\BNK', 100), mk('FT2', 0, '202
 const dd = Object.assign(K.empty(), { txns: [mk('FT1', 100), mk('FT1\\BNK', 100), mk('FT2', 100), mk('', 90), mk('', 90), mk('', 80)] });
 A.deepStrictEqual(K.findDups(dd).filter((x) => x.sure).map((x) => x.k), [4, 1]);
 A.deepStrictEqual(K.findDups(dd).filter((x) => !x.sure).map((x) => x.k), [5, 3]);
+dd.notes[K.txId(dd.txns[1])] = 'ăn sáng';
 K.dropTxns(dd, [4, 1]);
+A.strictEqual(K.tag(dd)[0].note, 'ăn sáng');
+A.strictEqual(K.tag(dd)[1].note, '');
 A.strictEqual(K.findDups(dd).filter((x) => x.sure).length, 0);
 // Mục tự tạo và mục chọn thêm
 const u = Object.assign(K.empty(), { txns: st.txns, cats: ['cafe', 'u1', 'zzz'], mine: [{ id: 'u1', n: '<b>Cá cảnh"', co: 'red', ic: 'x' }, { id: '__proto__', n: 'x' }] });

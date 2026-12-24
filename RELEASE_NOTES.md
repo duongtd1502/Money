@@ -1,2 +1,2 @@
-- Icon mới: chiếc ví da nâu.
-- Màu chủ đạo mới: xanh iOS.
+- Ghi chú cho từng giao dịch: bấm vào giao dịch, gõ vào ô Thêm ghi chú rồi Lưu.
+- Tìm kiếm được theo ghi chú, và có cột Ghi chú khi xuất Excel.
