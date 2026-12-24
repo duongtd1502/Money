@@ -6,7 +6,7 @@ const svg = (d, w, s) => `<svg aria-hidden="true" width="${w || 24}" height="${w
 const CHEV = `<span class="chev">${svg('M9 5l7 7-7 7', 18)}</span>`;
 const sq = (c) => `<span class="sq" style="background:${C[c][1]};color:#fff">${svg(C[c][2])}</span>`;
 
-const BLUE = '#1F6FD0', fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
+const BLUE = '#0066D6', fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
 let db = null, all = [], info = {};
 const S = { scr: 'home', back: [], at: '', cus: null, sel: -1, tab: 'all', q: '', cat: '', file: null, pass: '', show: false, busy: '', lim: 300, hl: 80, cal: false, day: '', st: null, up: null, upMsg: '', skip: new Set(), pick: '' };
 let sheet = null;
@@ -64,7 +64,7 @@ ${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;ali
     const u = unit(), g = rng(), s = summary(all, g, buckets(u, g)), B = s.bars, mx = Math.max(1, ...B.map((d) => d.n)), sel = B[S.sel];
     const rows = Object.values(s.cat).filter((c) => C[c.c][3] === 'chi' || (c.c === 'vo' && db.set.voChi)).sort((a, b) => b.sum - a.sum);
     const n = B.length, each = n <= 7 || u === 'year', ax = n < 5 ? B.map((_, i) => i) : [0, Math.round((n - 1) / 4), Math.round((n - 1) / 2), Math.round((n - 1) * 3 / 4), n - 1];
-    const lit = (d, i) => !d.n ? '#D5D5DB' : (u === 'day' ? d.from === g.from : S.sel < 0 || S.sel === i) ? '#0A6B5D' : '#C4DBD6';
+    const lit = (d, i) => !d.n ? '#D5D5DB' : (u === 'day' ? d.from === g.from : S.sel < 0 || S.sel === i) ? '#0066D6' : '#AFCDF1';
     const when = (d) => d.from === d.to ? WD[at(d.from).getDay()] + ', ' + dm(d.from) : dm(d.from) + ' – ' + dm(d.to);
     const net = s.earn - s.spend, top = Math.max(s.earn, s.spend, 1), skip = s.out - s.spend + s.in - s.earn;
     const inc = Object.values(s.cat).filter((c) => s.tx.some((t) => t.earn && t.c === c.c));
@@ -72,7 +72,7 @@ ${q ? `<button class="card warn b s15" style="padding:15px 16px;display:flex;ali
     const tile = (n, v, k, co) => `<button class="tile" data-a="cat" data-v="${k}"><span class="g"><span class="mute s14">${n}</span><span class="b num" style="display:block;color:${co}">${fmt(v)}</span></span>${CHEV}</button>`;
     return `<div class="pg"><div class="top"><button class="ic" data-a="back" aria-label="Đóng báo cáo">${svg('M6 6l12 12M18 6L6 18', 20, 2.4)}</button><span class="b">Báo cáo</span>${unitPill()}</div>${ranger()}
 <div class="bal"><div><span class="mute">Số dư đầu</span><span class="num">${fmtS(s.open)} ₫</span></div><div><span class="mute">Số dư cuối</span><span class="num b">${fmtS(s.bal)} ₫</span></div></div>
-${s.tx.length ? `<div class="card"><div class="top"><span class="b">Thu nhập ròng</span><button class="pos b s15" style="min-height:32px" data-a="go" data-v="flow">Xem chi tiết</button></div><div class="big" style="font-size:30px;line-height:38px;color:${net < 0 ? 'var(--red)' : 'var(--acc)'}">${net < 0 ? '−' : '+'}${fmt(net)} ₫</div>${line('Khoản thu', s.earn, 'thu', BLUE)}${line('Khoản chi', s.spend, 'chi', 'var(--red)')}${skip ? `<p class="mute s13" style="margin-top:12px">Chưa tính ${fmt(skip)} ₫ tiền chuyển chỗ, như gửi tiết kiệm${db.set.voChi ? '' : ', chuyển qua lại với vợ'} và rút ví.</p>` : ''}</div>
+${s.tx.length ? `<div class="card"><div class="top"><span class="b">Thu nhập ròng</span><button class="pos b s15" style="min-height:32px" data-a="go" data-v="flow">Xem chi tiết</button></div><div class="big" style="font-size:30px;line-height:38px;color:${net < 0 ? 'var(--red)' : BLUE}">${net < 0 ? '−' : '+'}${fmt(net)} ₫</div>${line('Khoản thu', s.earn, 'thu', BLUE)}${line('Khoản chi', s.spend, 'chi', 'var(--red)')}${skip ? `<p class="mute s13" style="margin-top:12px">Chưa tính ${fmt(skip)} ₫ tiền chuyển chỗ, như gửi tiết kiệm${db.set.voChi ? '' : ', chuyển qua lại với vợ'} và rút ví.</p>` : ''}</div>
 <div class="card"><div class="b">Báo cáo theo nhóm</div><div class="tiles">${tile('Khoản thu', s.earn, '*thu', BLUE)}${tile('Khoản chi', s.spend, '*chi', 'var(--red)')}</div><div class="pies">${donut(inc, 'Khoản thu')}${donut(rows, 'Khoản chi')}</div></div>` : '<p class="mute s15" style="text-align:center;padding:24px 20px">Không có giao dịch trong khoảng này.</p>'}
 ${s.tx.length || u === 'day' ? `<div class="card"><div class="mute s15">Khoản chi${sel ? ' ' + when(sel) : u === 'day' ? ' ' + when(g) : ''}</div><div class="big" style="font-size:30px;line-height:38px">${fmt(sel ? sel.n : s.spend)} ₫</div>
 <div class="bars" style="gap:${n > 14 ? 3 : 6}px">${B.map((d, i) => `<button data-a="bar" data-v="${i}" aria-label="${when(d)}: ${fmt(d.n)} đồng"><i style="height:${Math.max(3, Math.round(d.n / mx * 108))}px;background:${lit(d, i)}"></i></button>`).join('')}</div>
@@ -84,7 +84,7 @@ ${rows.length ? `<h2>Tiền đi đâu</h2><div class="list">${rows.map((c) => `<
     const card = (t, total, rows) => `<div class="card" style="padding-bottom:6px"><div class="mute s15">${t}</div><div class="big" style="font-size:30px;line-height:38px">${fmt(total)} ₫</div><div class="flow" aria-hidden="true">${rows.map((r) => `<i style="flex:${r[1]} 1 0;background:${r[3]}"></i>`).join('')}</div>${rows.map((r) => `<button class="row" style="border-bottom:1px solid var(--line)" data-a="cat" data-v="${r[4]}"><span class="dot" style="background:${r[3]}"></span><span class="g">${r[0]}<span class="mute s13" style="display:block">${r[2]} giao dịch</span></span><span class="b num">${fmt(r[1])}</span></button>`).join('')}</div>`;
     const rs = (k) => Object.values(s.cat).filter((c) => C[c.c][3] === k && !(c.c === 'vo' && db.set.voChi)).map((c) => [C[c.c][0], c.sum, c.n, C[c.c][1], c.c]).sort((a, b) => b[1] - a[1]);
     const chi = s.tx.filter((t) => t.spend).length;
-    const out = (chi ? [['Chi tiêu', s.spend, chi, '#0A6B5D', '*chi']] : []).concat(rs('ra')).sort((a, b) => b[1] - a[1]);
+    const out = (chi ? [['Chi tiêu', s.spend, chi, RED, '*chi']] : []).concat(rs('ra')).sort((a, b) => b[1] - a[1]);
     return `<div class="pg"><div class="top" style="justify-content:flex-start"><button class="ic" data-a="back" aria-label="Quay lại">${svg('M15 5l-7 7 7 7', 22, 2.4)}</button><h1>Dòng tiền</h1><span class="sp"></span>${unitPill()}</div>${ranger()}${card('Tiền ra', s.out, out)}${card('Tiền vào', s.in, rs('vao'))}</div>`;
   },
   tx() {

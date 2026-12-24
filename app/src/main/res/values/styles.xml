@@ -1,6 +1,7 @@
 <resources>
     <color name="bg">#F2F2F7</color>
-    <color name="brand">#0A6B5D</color>
+    <color name="brand">#0066D6</color>
+    <color name="icon_bg">#FBEBD3</color>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorAccent">@color/brand</item>

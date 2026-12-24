@@ -40,7 +40,7 @@ public class Reminder extends BroadcastReceiver {
         if (FIRE.equals(i.getAction()) && prefs(c).getBoolean("remind", false)) {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel("remind", "Nhắc nhập sao kê", NotificationManager.IMPORTANCE_DEFAULT));
-            nm.notify(1, new Notification.Builder(c, "remind").setSmallIcon(R.drawable.ic_note).setColor(0xFF0A6B5D)
+            nm.notify(1, new Notification.Builder(c, "remind").setSmallIcon(R.drawable.ic_note).setColor(0xFF0066D6)
                 .setContentTitle("Đến ngày nhập sao kê").setContentText("Tải sao kê từ app ngân hàng rồi mở bằng Money.").setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
         }

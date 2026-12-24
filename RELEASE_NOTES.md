@@ -1,3 +1,2 @@
-- Tổng quan mới: số dư, tiền vào, tiền ra và giao dịch theo từng ngày, có thể hiện lịch.
-- Báo cáo chi tiết chuyển vào nút Xem báo cáo.
-- Nhắc nhập sao kê ngày 1 và 15 hàng tháng.
+- Icon mới: chiếc ví da nâu.
+- Màu chủ đạo mới: xanh iOS.
