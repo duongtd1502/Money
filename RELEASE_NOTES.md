@@ -1,4 +1,3 @@
-Bản đầu tiên.
-- Đọc sao kê ZIP có mật khẩu hoặc Excel, tự bỏ giao dịch trùng.
-- Tách chi tiêu khỏi tiền tiết kiệm, tiền chuyển cho vợ và tiền nạp ví rồi rút lại.
-- Phân loại theo người nhận, đặt ngân sách, xuất Excel, sao lưu.
+- Danh sách mục chi tiêu hay dùng để tick chọn, và tự tạo mục của bạn.
+- Xem theo Ngày, Tuần, Tháng, Quý, Năm, Tất cả hoặc khoảng tùy chọn.
+- Tìm và xóa giao dịch trùng; nhập lại sao kê đã có thì app báo và tự bỏ qua.

@@ -17,11 +17,41 @@ K.setRule(db, q[0].key, q[0].name, 'o', 'vo');
 a = K.tag(db);
 A.deepStrictEqual([a[5].c, a[6].c], ['vo', 'vovao']);
 A.deepStrictEqual(K.periods(db), ['2026-01-25']);
-let s = K.summary(a, '2026-01-25');
-A.deepStrictEqual([s.end, s.days.length, s.spend, s.bal], ['2026-02-24', 31, 215000, bal]);
-A.strictEqual(s.days.reduce((x, y) => x + y.n, 0), s.spend);
+const R = (u, d, c) => K.range(u, d, db, c), mon = R('month', '2026-02-01');
+let s = K.summary(a, mon, K.buckets('month', mon));
+A.deepStrictEqual([mon.from, mon.to, s.bars.length, s.spend, s.bal], ['2026-01-25', '2026-02-24', 31, 215000, bal]);
+A.strictEqual(s.bars.reduce((x, y) => x + y.n, 0), s.spend);
+const ft = (r) => [r.from, r.to];
+A.deepStrictEqual(ft(R('week', '2026-02-01')), ['2026-01-26', '2026-02-01']);
+A.deepStrictEqual(ft(R('quarter', '2026-02-01')), ['2026-01-01', '2026-03-31']);
+A.deepStrictEqual(ft(R('year', '2026-02-01')), ['2026-01-01', '2026-12-31']);
+A.deepStrictEqual(ft(R('all', '2026-02-01')), ['2026-01-25', '2026-02-24']);
+for (const [u, n] of [['day', 7], ['week', 7], ['quarter', 14], ['year', 12]]) {
+  const r = R(u, '2026-02-02'), b = K.buckets(u, r);
+  A.strictEqual(b.length, n, u);
+  if (u !== 'day') { A.deepStrictEqual([b[0].from, b[n - 1].to], ft(r)); A.strictEqual(K.summary(a, r, b).bars.reduce((x, y) => x + y.n, 0), K.summary(a, r).spend); }
+}
+A.strictEqual(K.buckets('all', { from: '2020-01-01', to: '2026-12-31' }).length, 7);
+// Trùng: mẫu file khác (thêm đuôi mã, thiếu số dư) vẫn nhận ra; hai lần mua giống nhau thì giữ
+const mk = (r, s, d) => ({ d: d || '2026-03-01', p: 'QUAN A', b: '', m: 'x', r, o: 5000, i: 0, s });
+let e = K.merge(K.empty(), { txns: [mk('FT1', 100), mk('FT2', 95), mk('', 0), mk('', 0)] });
+A.strictEqual(e.added, 4);
+A.deepStrictEqual([K.merge(e.db, { txns: [mk('FT1\\BNK', 100), mk('FT2', 0, '2026-03-02'), mk('FT3', 100)] })].map((x) => [x.added, x.dup])[0], [1, 2]);
+const dd = Object.assign(K.empty(), { txns: [mk('FT1', 100), mk('FT1\\BNK', 100), mk('FT2', 100), mk('', 90), mk('', 90), mk('', 80)] });
+A.deepStrictEqual(K.findDups(dd).filter((x) => x.sure).map((x) => x.k), [4, 1]);
+A.deepStrictEqual(K.findDups(dd).filter((x) => !x.sure).map((x) => x.k), [5, 3]);
+K.dropTxns(dd, [4, 1]);
+A.strictEqual(K.findDups(dd).filter((x) => x.sure).length, 0);
+// Mục tự tạo và mục chọn thêm
+const u = Object.assign(K.empty(), { txns: st.txns, cats: ['cafe', 'u1', 'zzz'], mine: [{ id: 'u1', n: '<b>Cá cảnh"', co: 'red', ic: 'x' }, { id: '__proto__', n: 'x' }] });
+K.useCats(u);
+A.deepStrictEqual([K.outCats(u), u.mine.length, K.C.u1[0]], [['cafe', 'u1', 'khac'], 1, 'bCá cảnh']);
+A.strictEqual(K.tag(u)[8].c, 'cafe');
+K.useCats(K.empty());
+A.strictEqual(K.C.u1, undefined);
+for (const [k, c] of Object.entries(K.C)) A.ok(c[2] && c[2][0] === 'M', 'thiếu biểu tượng ' + k);
 db.set.voChi = true;
-A.strictEqual(K.summary(K.tag(db), '2026-01-25').spend, 2215000);
+A.strictEqual(K.summary(K.tag(db), mon).spend, 2215000);
 K.setRule(db, q[0].key, q[0].name, 'o', 'khac');
 A.strictEqual(K.tag(db)[6].c, 'khacvao');
 db.over[K.txId(db.txns[8])] = 'hh';
