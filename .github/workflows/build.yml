@@ -1,0 +1,83 @@
+name: Build Money APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: money-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Kiểm tra
+        run: bash tests/run.sh
+      - name: Chuẩn bị Android SDK
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "BT=$SDK/build-tools/35.0.0" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK" > local.properties
+          if [ ! -f "$SDK/platforms/android-35/android.jar" ] || [ ! -x "$SDK/build-tools/35.0.0/apksigner" ]; then
+            "$(find "$SDK/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n1)" --sdk_root="$SDK" --install "platforms;android-35" "build-tools;35.0.0"
+          fi
+          echo "V=$(sed -n "s/.*versionName '\([0-9.]*\)'.*/\1/p" app/build.gradle)" >> "$GITHUB_ENV"
+          echo "C=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle)" >> "$GITHUB_ENV"
+      - name: Build bản thử
+        run: |
+          set -euo pipefail
+          gradle assembleDebug --no-daemon --stacktrace
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Money-thu.apk
+          "$BT/apksigner" verify dist/Money-thu.apk
+          "$BT/aapt" dump badging dist/Money-thu.apk | head -4
+      - name: Build bản chính đã ký
+        env:
+          MONEY_SIGNING: ${{ secrets.MONEY_SIGNING }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MONEY_SIGNING" ]; then echo "::notice::Chưa có secret MONEY_SIGNING nên chỉ tạo bản thử."; exit 0; fi
+          umask 077
+          export MONEY_STORE_PASSWORD="${MONEY_SIGNING%%:*}" MONEY_KEYSTORE_PATH="$RUNNER_TEMP/money.p12"
+          echo "::add-mask::$MONEY_STORE_PASSWORD"
+          printf '%s' "${MONEY_SIGNING#*:}" | tr -d ' \r\n' | base64 -d > "$MONEY_KEYSTORE_PATH"
+          gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk dist/Money.apk
+          "$BT/apksigner" verify --print-certs dist/Money.apk
+          python3 - <<'PY'
+          import hashlib, json, os
+          v = os.environ['V']
+          json.dump(dict(packageName='vn.vibecity.money', tag='v' + v, versionName=v, versionCode=int(os.environ['C']),
+              sha256=hashlib.sha256(open('dist/Money.apk', 'rb').read()).hexdigest(), notes=open('RELEASE_NOTES.md', encoding='utf-8').read().strip()),
+              open('dist/update.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Money-APK
+          path: dist/
+      - name: Phát hành
+        run: |
+          set -euo pipefail
+          if [ -f dist/Money.apk ] && ! gh release view "v$V" >/dev/null 2>&1; then
+            gh release create "v$V" dist/Money.apk dist/update.json --target "$GITHUB_SHA" --title "Money $V" --notes-file RELEASE_NOTES.md --latest
+          fi
+          gh release delete thu-nghiem --cleanup-tag --yes >/dev/null 2>&1 || true
+          gh release create thu-nghiem dist/Money-thu.apk --target "$GITHUB_SHA" --prerelease --title "Bản thử" --notes "Bản thử của Money $V. Cài song song với bản chính, không tự cập nhật."
+      - name: Xóa khóa ký
+        if: always()
+        run: rm -f "$RUNNER_TEMP/money.p12"

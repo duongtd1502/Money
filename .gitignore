@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+*.apk
+# Không bao giờ đưa sao kê hay khóa ký lên repo công khai này
+*.xlsx
+*.xls
+*.zip
+*.csv
+*.pdf
+*.p12
+*.jks
+*.moneybackup
