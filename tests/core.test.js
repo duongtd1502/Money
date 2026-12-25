@@ -15,8 +15,10 @@ A.deepStrictEqual(K.tabs('month', db, '2026-03-05').map((x) => x.t), ['1/2026', 
 A.deepStrictEqual(K.tabs('week', db, '2026-02-10').map((x) => x.t).slice(-4), ['Tuần trước', 'Tuần này', '16/2 – 22/2', '23/2 – 1/3']);
 A.deepStrictEqual(K.tabs('quarter', db, '2026-08-05').map((x) => x.t), ['Quý 1/2026', 'Quý trước', 'Quý này']);
 A.deepStrictEqual(K.tabs('year', K.empty(), '2026-08-05').map((x) => x.t), ['Năm nay']);
-const sl = K.slices([{ c: 'an', sum: 90 }, { c: 'di', sum: 5 }, { c: 'be', sum: 3 }, { c: 'sk', sum: 1 }, { c: 'hh', sum: 1 }]);
-A.deepStrictEqual([sl.length, sl[3].c, Math.round(sl[3].a1)], [4, 'khac', 360]);
+const sum = (n) => Array.from({ length: n }, (_, i) => ({ c: 'x' + i, sum: i + 1 })), s8 = K.slices(sum(8)), s10 = K.slices(sum(10));
+A.deepStrictEqual([s8.length, s8[0].c, s8[7].c, Math.round(s8[7].a1)], [8, 'x7', 'x0', 360]);
+A.deepStrictEqual([s10.length, s10[7].c, s10[7].n, s10[7].sum, Math.round(s10[7].a1)], [8, '', 3, 6, 360]);
+A.deepStrictEqual(K.slices([]), []);
 db.set.start = 25;
 A.strictEqual(K.merge(db, st).added, 0);
 let a = K.tag(db);

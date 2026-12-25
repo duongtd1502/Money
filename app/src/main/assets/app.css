@@ -161,3 +161,9 @@ input[type=date]{min-height:44px;font-size:17px}
 #nav{z-index:3}
 #sheet{z-index:5}
 #toast{z-index:6}
+.lg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px;padding:0 16px 14px;font-size:13.5px}
+.lg span{display:flex;align-items:center;gap:6px;min-width:0}
+.lg i{width:12px;height:12px;border-radius:4px;flex:none}
+.lg em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg b{font-weight:600;font-variant-numeric:tabular-nums}
+.oi.k{width:30px;height:30px;border-radius:9px;color:#fff;place-items:center}

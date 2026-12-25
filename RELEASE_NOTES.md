@@ -1,1 +1,1 @@
-- Giao diện sáng, màu nhấn xanh iOS.
+- Báo cáo: tổng tiền ở giữa vòng tròn, mỗi phần một màu, xếp từ lớn đến nhỏ, có chú thích bên dưới.

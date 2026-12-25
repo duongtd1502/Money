@@ -211,18 +211,13 @@ function tabs(unit, db, today) {
   }
   return L.reverse();
 }
-/* Phần của biểu đồ tròn: tối đa 6 mục lớn, còn lại gộp vào một phần */
+/* Phần của biểu đồ tròn, từ lớn đến nhỏ: tối đa 8 phần; nhiều hơn 8 mục thì các mục nhỏ nhất gộp vào một phần (c rỗng, n là số mục) */
 function slices(list) {
-  const L = list.filter((x) => x.sum > 0).sort((a, b) => b.sum - a.sum), tot = L.reduce((a, x) => a + x.sum, 0);
-  let big = L.filter((x, i) => i < 6 && x.sum / tot >= 0.02);
-  if (L.length - big.length === 1) big = L;
-  const rest = L.slice(big.length), out = big.map((x) => ({ c: x.c, sum: x.sum }));
-  if (rest.length) out.push({ c: 'khac', sum: rest.reduce((a, x) => a + x.sum, 0) });
+  const L = list.filter((x) => x.sum > 0).sort((a, b) => b.sum - a.sum), tot = L.reduce((a, x) => a + x.sum, 0), k = L.length > 8 ? 7 : L.length;
+  const out = L.slice(0, k).map((x) => ({ c: x.c, n: 1, sum: x.sum })), rest = L.slice(k);
+  if (rest.length) out.push({ c: '', n: rest.length, sum: rest.reduce((a, x) => a + x.sum, 0) });
   let a = 0;
-  for (const x of out) { x.p = x.sum / tot; x.a0 = a; a += x.p * 360; x.a1 = a; x.at = (x.a0 + x.a1) / 2; }
-  /* đẩy các nhãn ra xa nhau để không đè lên nhau */
-  const gap = Math.min(36, 330 / out.length);
-  for (let k = 0; k < 80 && out.length > 1; k++) out.forEach((x, i) => { const y = out[(i + 1) % out.length], d = ((y.at - x.at) % 360 + 360) % 360, e = i + 1 === out.length && out.length === 2 ? gap : d; if (e < gap) { x.at -= (gap - e) / 2; y.at += (gap - e) / 2; } });
+  for (const x of out) { x.p = x.sum / tot; x.a0 = a; a += x.p * 360; x.a1 = a; }
   return out;
 }
 /* Chia khoảng thành các cột của biểu đồ: theo ngày, tuần, tháng hoặc năm */
