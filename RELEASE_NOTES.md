@@ -1,2 +1,4 @@
-- Lịch giao diện mới: mỗi ngày một ô, tiền vào và tiền ra rõ hơn, hôm nay được khoanh tròn.
-- Chọn được lịch hiện mọi khoản hay chỉ khoản thu và chi.
+- Giao diện tối hoàn toàn mới, 5 tab: Nhập vào, Lịch, Báo cáo, Ngân sách, Menu.
+- Lịch dạng bảng, có thu nhập, chi tiêu và tổng của tháng.
+- Báo cáo tháng và báo cáo năm với biểu đồ tròn lớn.
+- Nhập tay khoản tiền mặt.

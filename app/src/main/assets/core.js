@@ -242,7 +242,7 @@ function buckets(unit, r) {
 function summary(all, r, bars) {
   const tx = all.filter((t) => t.d >= r.from && t.d <= r.to), cat = {};
   let spend = 0, earn = 0, out = 0, inn = 0, bal = 0, open = null;
-  for (const t of all) { if (t.d > r.to) break; if (t.d < r.from) open = t.s; else if (open === null) open = t.s - t.i + t.o; bal = t.s; }
+  for (const t of all) { if (t.d > r.to) break; if (t.man) continue; if (t.d < r.from) open = t.s; else if (open === null) open = t.s - t.i + t.o; bal = t.s; }
   for (const t of tx) {
     const x = cat[t.c] = cat[t.c] || { c: t.c, n: 0, sum: 0 };
     x.n++; x.sum += t.o + t.i; out += t.o; inn += t.i;
@@ -252,6 +252,14 @@ function summary(all, r, bars) {
   for (const b of bars || []) b.n = all.reduce((a, t) => t.spend && t.d >= b.from && t.d <= b.to ? a + t.o : a, 0);
   return { tx, bars, cat, spend, earn, open: open || 0, out, in: inn, bal };
 }
+/* Khoản tự nhập, ví dụ tiền mặt: không có số dư ngân hàng nên không tham gia tính số dư */
+function addManual(db, x) {
+  const t = { d: x.d, p: '', b: '', m: '', r: 'TAY' + x.key, o: x.t === 'o' ? x.amt : 0, i: x.t === 'i' ? x.amt : 0, s: 0, man: 1 }, id = txId(t);
+  let k = db.txns.length; while (k > 0 && db.txns[k - 1].d > t.d) k--;
+  db.txns.splice(k, 0, t); db.over[id] = x.c; if (x.note) db.notes[id] = x.note;
+  return id;
+}
+function dropManual(db, id) { db.txns = db.txns.filter((t) => !(t.man && txId(t) === id)); delete db.over[id]; delete db.notes[id]; }
 /* Các khoản lớn chưa có ghi chú, mới nhất trước */
 const BIG = 500000;
 function unnoted(all, r) { return all.filter((t) => t.o + t.i > BIG && !t.note && t.d >= r.from && t.d <= r.to).reverse(); }
@@ -275,8 +283,9 @@ function nice(s) {
   return SHORT.test(norm(s)) ? t.replace(/^(Cong Ty|Cty) (Co Phan|Cp|Tnhh Mtv|Tnhh)( Thuong Mai| Tm\b)?\s*/i, '').replace(/^Ho Kinh Doanh\s*/, 'Hộ KD ') : t;
 }
 function title(t) {
+  if (t.man) return t.note || 'Nhập tay';
   if (t.c === 'tk' || t.c === 'tkve' || t.c === 'lai' || t.c === 'hoan' || t.c === 'hoanvao') return C[t.c][0] + (t.c[0] === 'h' ? ' ' + nice(t.p) : '');
   if (t.c === 'luong' && !t.p) return 'Lương';
   return nice(t.who || t.m);
 }
-if (typeof module !== 'undefined') module.exports = { C, I, LIB, ICONS, IN, UNITS, useCats, outCats, findDups, dropTxns, range, buckets, tabs, unnoted, BIG, slices, migrate, same, norm, fmt, empty, tag, merge, setRule, periods, periodOf, periodEnd, summary, queue, nice, title, txId, who, auto };
+if (typeof module !== 'undefined') module.exports = { C, I, LIB, ICONS, IN, UNITS, useCats, outCats, findDups, dropTxns, addManual, dropManual, range, buckets, tabs, unnoted, BIG, slices, migrate, same, norm, fmt, empty, tag, merge, setRule, periods, periodOf, periodEnd, summary, queue, nice, title, txId, who, auto };
