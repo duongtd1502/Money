@@ -1,4 +1,1 @@
-- Giao diện tối hoàn toàn mới, 5 tab: Nhập vào, Lịch, Báo cáo, Ngân sách, Menu.
-- Lịch dạng bảng, có thu nhập, chi tiêu và tổng của tháng.
-- Báo cáo tháng và báo cáo năm với biểu đồ tròn lớn.
-- Nhập tay khoản tiền mặt.
+- Giao diện sáng, màu nhấn xanh iOS.

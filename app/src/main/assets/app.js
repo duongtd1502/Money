@@ -6,9 +6,9 @@ const svg = (d, w, s) => `<svg aria-hidden="true" width="${w || 24}" height="${w
 const CHEV = `<span class="chev">${svg('M9 5l7 7-7 7', 18)}</span>`;
 const sq = (c) => `<span class="sq" style="background:${C[c][1]};color:#fff">${svg(C[c][2])}</span>`;
 
-const BLUE = '#45A8F5', RED = '#FF6B5E', fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
-/* Màu của mục được pha sáng để đọc rõ trên nền đen */
-const hue = (c, k = 0.4) => '#' + [1, 3, 5].map((i) => { const v = parseInt(C[c][1].slice(i, i + 2), 16); return Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('');
+const BLUE = '#0A6CDB', RED = '#CF3326', fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
+/* Màu của mục; k là mức pha trắng */
+const hue = (c, k = 0) => '#' + [1, 3, 5].map((i) => { const v = parseInt(C[c][1].slice(i, i + 2), 16); return Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('');
 const li2 = (c, z = 26) => `<span class="oi" style="color:${hue(c)}">${svg(C[c][2], z, 1.7)}</span>`;
 let db = null, all = [], info = {};
 const S = { scr: 'home', back: [], at: '', cus: null, sel: -1, tab: 'all', q: '', cat: '', file: null, pass: '', show: false, busy: '', lim: 300, hl: 80, im: 'sk', mn: null, rt: 'chi', big: [], bigKey: '', nt: 'all', day: '', st: null, up: null, upMsg: '', skip: new Set(), pick: '' };
@@ -43,10 +43,10 @@ function whenSheet() {
 function donut(list, name) {
   const L = slices(list), P = (r, a) => { const x = (a - 90) * Math.PI / 180; return [180 + r * Math.cos(x), 104 + r * Math.sin(x)].map((v) => v.toFixed(1)); }, R = 69, W = 50;
   const ring = (co) => `<circle cx="180" cy="104" r="${R}" fill="none" stroke="${co}" stroke-width="${W}"/>`;
-  if (!L.length) return `<svg class="pie" viewBox="0 0 360 208" role="img" aria-label="${name}: chưa có">${ring('#2C2C2E')}</svg>`;
+  if (!L.length) return `<svg class="pie" viewBox="0 0 360 208" role="img" aria-label="${name}: chưa có">${ring('#E4E4EA')}</svg>`;
   const arc = (x) => { if (x.p > 0.999) return ring(hue(x.c, 0.12)); const [a, b] = [P(R, x.a0), P(R, x.a1)]; return `<path d="M${a} A${R} ${R} 0 ${x.p > 0.5 ? 1 : 0} 1 ${b}" fill="none" stroke="${hue(x.c, 0.12)}" stroke-width="${W}"/>`; };
-  const put = [], lab = (x) => { if (x.p < 0.05) return ''; const [cx, cy] = P(R, x.p > 0.999 ? 180 : (x.a0 + x.a1) / 2).map(Number), w = C[x.c][0].length * 6.6 / 2 + 3; if (put.some((q) => Math.abs(q[0] - cx) < q[2] + w && Math.abs(q[1] - cy) < 15)) return ''; put.push([cx, cy, w]); return `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#fff" stroke="#000" stroke-opacity=".45" stroke-width="2.5" paint-order="stroke">${C[x.c][0]}</text>`; };
-  return `<svg class="pie" viewBox="0 0 360 208" role="img" aria-label="${name}: ${L.map((x) => C[x.c][0] + ' ' + Math.round(x.p * 100) + '%').join(', ')}">${L.map(arc).join('')}${L.length > 1 ? L.map((x) => `<path d="M${P(R - W / 2 - 1, x.a0)} L${P(R + W / 2 + 1, x.a0)}" stroke="#000" stroke-width="1.6"/>`).join('') : ''}${L.map(lab).join('')}</svg>`;
+  const put = [], lab = (x) => { if (x.p < 0.05) return ''; const [cx, cy] = P(R, x.p > 0.999 ? 180 : (x.a0 + x.a1) / 2).map(Number), w = C[x.c][0].length * 6.6 / 2 + 3; if (put.some((q) => Math.abs(q[0] - cx) < q[2] + w && Math.abs(q[1] - cy) < 15)) return ''; put.push([cx, cy, w]); return `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff" stroke="#000" stroke-opacity=".72" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${C[x.c][0]}</text>`; };
+  return `<svg class="pie" viewBox="0 0 360 208" role="img" aria-label="${name}: ${L.map((x) => C[x.c][0] + ' ' + Math.round(x.p * 100) + '%').join(', ')}">${L.map(arc).join('')}${L.length > 1 ? L.map((x) => `<path d="M${P(R - W / 2 - 1, x.a0)} L${P(R + W / 2 + 1, x.a0)}" stroke="#F2F2F7" stroke-width="1.6"/>`).join('') : ''}${L.map(lab).join('')}</svg>`;
 }
 function save() { refresh(); if (call('save', JSON.stringify(db)) !== 'ok') toast('Chưa lưu được dữ liệu. Kiểm tra dung lượng máy.'); }
 function go(scr, keep) { if (keep !== false && scr !== S.scr) S.back.push(S.scr); S.scr = scr; S.sel = -1; closeSheet(); $('toast').classList.remove('on'); render(); $('view').scrollTop = 0; }
@@ -88,7 +88,7 @@ ${q ? al('classify', q + ' người nhận cần phân loại', 1) : ''}${big ? 
     const chi = Object.values(s.cat).filter((c) => C[c.c][3] === 'chi' || (c.c === 'vo' && db.set.voChi)), inc = Object.values(s.cat).filter((c) => s.tx.some((t) => t.earn && t.c === c.c));
     const rows = (thu ? inc : chi).sort((a, b) => b.sum - a.sum), tot = Math.max(1, thu ? s.earn : s.spend), skip = s.out - s.spend + s.in - s.earn;
     const n = B.length, each = n <= 7 || u === 'year', ax = n < 5 ? B.map((_, i) => i) : [0, Math.round((n - 1) / 4), Math.round((n - 1) / 2), Math.round((n - 1) * 3 / 4), n - 1];
-    const lit = (d, i) => !d.n ? '#3A3A3C' : (u === 'day' ? d.from === g.from : S.sel < 0 || S.sel === i) ? '#FF6B5E' : '#5E2E2A';
+    const lit = (d, i) => !d.n ? '#D8D8DE' : (u === 'day' ? d.from === g.from : S.sel < 0 || S.sel === i) ? '#CF3326' : '#F0BDB6';
     const when = (d) => d.from === d.to ? WD[at(d.from).getDay()] + ', ' + dm(d.from) : dm(d.from) + ' – ' + dm(d.to);
     const seg = (k, t) => `<button class="${u === k ? 'on' : ''}" aria-pressed="${u === k}" data-a="unit" data-v="${k}">${t}</button>`;
     return `${head(SCAN, `<div class="hs">${seg('month', 'Báo cáo tháng')}${seg('year', 'Báo cáo năm')}</div>`, FIND)}${ranger()}
@@ -290,7 +290,7 @@ function customSheet() {
     ok() { let a = $('d1').value, b = $('d2').value; if (!a || !b) return toast('Chọn đủ hai ngày'); if (a > b) [a, b] = [b, a]; S.cus = [a, b]; S.sel = -1; S.day = ''; db.set.unit = 'custom'; save(); closeSheet(); render(); } });
 }
 function rulesSheet() {
-  openSheet({ html() { const k = Object.keys(db.rules).sort(); return `${sTitle('Quy tắc phân loại')}<p class="mute s15">${k.length ? 'Bấm Xóa để app hỏi lại bạn về người đó.' : 'Chưa có quy tắc nào. Khi bạn phân loại một người nhận, app sẽ ghi nhớ ở đây.'}</p><div class="list">${k.map((x) => { const r = db.rules[x]; return `<div class="row"><span class="g"><span class="cut">${esc(nice(r.n))}</span><span class="mute s13">${[r.o, r.i].filter((c) => C[c]).map((c) => C[c][0]).join(', ')}</span></span><button class="pill neg" style="background:#3B1A18;color:var(--red)" data-a="delRule" data-v="${esc(x)}">Xóa</button></div>`; }).join('')}</div>`; } });
+  openSheet({ html() { const k = Object.keys(db.rules).sort(); return `${sTitle('Quy tắc phân loại')}<p class="mute s15">${k.length ? 'Bấm Xóa để app hỏi lại bạn về người đó.' : 'Chưa có quy tắc nào. Khi bạn phân loại một người nhận, app sẽ ghi nhớ ở đây.'}</p><div class="list">${k.map((x) => { const r = db.rules[x]; return `<div class="row"><span class="g"><span class="cut">${esc(nice(r.n))}</span><span class="mute s13">${[r.o, r.i].filter((c) => C[c]).map((c) => C[c][0]).join(', ')}</span></span><button class="pill neg" style="background:#FBE3DF;color:var(--red)" data-a="delRule" data-v="${esc(x)}">Xóa</button></div>`; }).join('')}</div>`; } });
 }
 
 /* ---- Hành động ---- */

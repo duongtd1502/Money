@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
         store = new Store(this);
         unlocked = !lockOn();
         web = new WebView(this);
-        web.setBackgroundColor(0xFF000000);
+        web.setBackgroundColor(0xFFF2F2F7);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF000000);
+        root.setBackgroundColor(0xFFF2F2F7);
         root.addView(web);
         root.setOnApplyWindowInsetsListener((v, in) -> {
             int l, t, r, bt;
