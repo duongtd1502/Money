@@ -1,1 +1,1 @@
-- Báo cáo: tổng tiền ở giữa vòng tròn, mỗi phần một màu, xếp từ lớn đến nhỏ, có chú thích bên dưới.
+- Báo cáo: bấm vào từng phần của vòng tròn hoặc chú thích để xem giao dịch của mục đó.
