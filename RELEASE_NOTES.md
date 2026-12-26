@@ -1,1 +1,1 @@
-- Báo cáo: bấm vào từng phần của vòng tròn hoặc chú thích để xem giao dịch của mục đó.
+- Báo cáo: phần trăm hiện ngay trên vòng tròn, ghi rõ mục tiêu nhiều nhất, danh sách có thanh so sánh giữa các mục.
